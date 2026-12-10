@@ -431,6 +431,9 @@
                         <button id="btn-go-chars" class="btn-arcade btn-secondary py-2.5 text-base w-full flex items-center justify-center gap-2">
                             <i class="fa-solid fa-users"></i> Characters
                         </button>
+                        <button id="btn-menu-gameover" class="btn-arcade btn-glass py-2.5 text-base w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-house"></i> Main Menu
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2460,14 +2463,17 @@
             document.getElementById('icon-pause').className = 'fa-solid fa-pause';
             startGame();
         });
-        document.getElementById('btn-menu-pause').addEventListener('click', () => {
+        function returnToMainMenu() {
             gameState = STATE.START;
             document.getElementById('icon-pause').className = 'fa-solid fa-pause';
             screenPause.classList.add('hidden');
+            screenGameOver.classList.add('hidden');
             hudOverlay.classList.add('hidden');
             screenStart.classList.remove('hidden');
             updateStartScreenUI();
-        });
+        }
+        document.getElementById('btn-menu-pause').addEventListener('click', returnToMainMenu);
+        document.getElementById('btn-menu-gameover').addEventListener('click', returnToMainMenu);
 
         // Mute toggle
         document.getElementById('btn-mute').addEventListener('click', () => {
