@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Flappy Legends - Custom Character Arcade</title>
     <meta name="description" content="Take a flight in Flappy Legends: choose your flyer, dodge the pipes, and chase a new high score.">
     <meta name="theme-color" content="#0f172a">
@@ -34,6 +34,12 @@
             -webkit-user-select: none;
         }
 
+        html, body {
+            width: 100%;
+            height: 100%;
+            overscroll-behavior: none;
+        }
+
         body {
             margin: 0;
             padding: 0;
@@ -52,20 +58,23 @@
         #game-shell {
             position: relative;
             width: 100vw;
+            height: 100vh;
             height: 100dvh;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 0.5rem;
+            padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
         }
 
         #canvas-wrapper {
             position: relative;
             width: 100%;
             max-width: 540px;
+            flex: 1 1 auto;
             height: 100%;
             max-height: 820px;
+            min-height: 0;
             border-radius: 1.5rem;
             overflow: hidden;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 3px rgba(255, 255, 255, 0.12);
@@ -203,6 +212,42 @@
         .custom-scroll::-webkit-scrollbar-thumb {
             background: rgba(148, 163, 184, 0.45);
             border-radius: 999px;
+        }
+
+        .low-power-mode .glass-panel,
+        .low-power-mode .btn-glass {
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
+
+        .low-power-mode .glow-ring,
+        .low-power-mode .animate-float {
+            animation: none;
+        }
+
+        .low-power-mode .btn-arcade {
+            transition: none;
+        }
+
+        .low-power-mode #canvas-wrapper {
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        @media (max-height: 640px) {
+            #game-shell {
+                justify-content: flex-start;
+            }
+
+            #screen-start {
+                justify-content: flex-start;
+                overflow-y: auto;
+                padding: 0.75rem;
+                overscroll-behavior: contain;
+            }
+
+            #screen-start > .animate-float {
+                margin-bottom: 0.5rem;
+            }
         }
     </style>
 </head>
@@ -451,7 +496,7 @@
                         <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
                             <i class="fa-solid fa-dove text-amber-400"></i> Choose Your Flyer
                         </h2>
-                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Reach Level 10 or try the Abhi Mystery Box!</p>
+                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Ritu costs 10 coins · Mystery Box prizes include Abhi and sounds!</p>
                     </div>
                     <button id="btn-close-chars" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base">
                         <i class="fa-solid fa-xmark"></i>
@@ -513,6 +558,21 @@
         const DAILY_FREE_MYSTERY_SPINS = 3;
         const PAID_MYSTERY_SPIN_COST = 5;
         const loadedGameAudio = new Map();
+        const deviceMemory = Number(navigator.deviceMemory) || 0;
+        const hardwareConcurrency = Number(navigator.hardwareConcurrency) || 0;
+        const networkConnection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        const prefersReducedMotion = window.matchMedia
+            ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+            : false;
+        const LOW_POWER_MODE = deviceMemory > 0 && deviceMemory <= 2
+            || hardwareConcurrency > 0 && hardwareConcurrency <= 4
+            || Boolean(networkConnection && networkConnection.saveData)
+            || prefersReducedMotion;
+        const MAX_CANVAS_DPR = LOW_POWER_MODE ? 1 : 1.5;
+        const MAX_PARTICLES = LOW_POWER_MODE ? 48 : 120;
+        const MAX_TRAIL_POINTS = LOW_POWER_MODE ? 10 : 24;
+        const FRAME_INTERVAL = 1000 / (LOW_POWER_MODE ? 30 : 60);
+        document.documentElement.classList.toggle('low-power-mode', LOW_POWER_MODE);
 
         /**
          * ============================================================================
@@ -558,14 +618,16 @@
                 fallback: { color: '#fb923c', accent: '#f97316', eyeColor: '#ffffff', icon: 'fa-crown', synth: 'chime', memeHit: 'vine_boom' }
             },
 
-            // --- SECRET LEGENDARY CHARACTER (Unlocks at Level 10 — NO PEEKING!) ---
+            // --- LEGENDARY CHARACTER (Unlocks for 10 coins — NO PEEKING!) ---
             {
                 photo: 'images/ritu.png',
                 sound: 'sounds/ritu_flap.mp3',
                 hitSound: 'sounds/ritu_hit.mp3',
                 lastSound: 'sounds/ritu_last.mp3',
                 lives: 5,
-                unlockLevel: 10,
+                unlockLevel: 0,
+                unlockMethod: 'coins',
+                unlockPrice: 10,
                 tier: 'Legendary',
                 noPeek: true,
                 hitPopup: 'BRUH!',
@@ -627,6 +689,7 @@
             lives: entry.lives || 3,
             unlockLevel: entry.unlockLevel || 0,
             unlockMethod: entry.unlockMethod || 'level',
+            unlockPrice: entry.unlockPrice || 0,
             tier: entry.tier || 'Free',
             noPeek: Boolean(entry.noPeek),
             hitPopup: entry.hitPopup || 'OUCH!',
@@ -1282,10 +1345,33 @@
         }
 
         function isCharacterUnlocked(char) {
-            if (char.unlockMethod === 'mystery') {
+            if (char.unlockMethod === 'mystery' || char.unlockMethod === 'coins') {
                 return Array.isArray(saveData.unlockedCharacterIds) && saveData.unlockedCharacterIds.includes(char.id);
             }
             return saveData.highestCompletedLevel >= char.unlockLevel;
+        }
+
+        function purchaseCharacter(charId) {
+            const char = CHARACTERS.find(item => item.id === charId && item.unlockMethod === 'coins');
+            if (!char || isCharacterUnlocked(char)) {
+                return;
+            }
+
+            const price = char.unlockPrice;
+            if ((saveData.totalCoins || 0) < price) {
+                showToast(`You need ${price} coins to unlock ${char.name}.`);
+                return;
+            }
+
+            if (!Array.isArray(saveData.unlockedCharacterIds)) {
+                saveData.unlockedCharacterIds = [];
+            }
+            saveData.totalCoins -= price;
+            saveData.unlockedCharacterIds.push(char.id);
+            persistSaveData();
+            updateStartScreenUI();
+            renderCharacterModal();
+            showToast(`${char.name} unlocked!`);
         }
 
         function getSelectedCharacter() {
@@ -1368,7 +1454,7 @@
         // ============================================================================
         let canvasW = 400;
         let canvasH = 650;
-        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
 
         const STATE = {
             START: 'START',
@@ -1414,6 +1500,9 @@
         let pipeSpawnTimer = 0;
         let pipesSpawnedCount = 0;
         let lastFrameTime = 0;
+        let lastRenderTime = 0;
+        let animationFrameId = null;
+        let resizeFrameId = null;
 
         // Every pipe passed advances your level by 1.
         const PIPES_PER_LEVEL = 1;
@@ -1427,7 +1516,7 @@
             const rect = canvasWrapper.getBoundingClientRect();
             canvasW = Math.max(280, Math.floor(rect.width));
             canvasH = Math.max(400, Math.floor(rect.height));
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            dpr = Math.min(window.devicePixelRatio || 1, MAX_CANVAS_DPR);
 
             canvas.width = canvasW * dpr;
             canvas.height = canvasH * dpr;
@@ -1444,7 +1533,8 @@
 
         function initClouds() {
             clouds = [];
-            for (let i = 0; i < 5; i++) {
+            const cloudCount = LOW_POWER_MODE ? 3 : 5;
+            for (let i = 0; i < cloudCount; i++) {
                 clouds.push({
                     x: Math.random() * canvasW,
                     y: 40 + Math.random() * (canvasH * 0.35),
@@ -1456,7 +1546,8 @@
 
         function initStars() {
             stars = [];
-            for (let i = 0; i < 36; i++) {
+            const starCount = LOW_POWER_MODE ? 16 : 36;
+            for (let i = 0; i < starCount; i++) {
                 stars.push({
                     x: Math.random() * canvasW,
                     y: Math.random() * (canvasH * 0.58),
@@ -1538,7 +1629,9 @@
         }
 
         function spawnParticles(x, y, color, count) {
-            for (let i = 0; i < count; i++) {
+            const available = Math.max(0, MAX_PARTICLES - particles.length);
+            const particleCount = Math.min(count, available);
+            for (let i = 0; i < particleCount; i++) {
                 particles.push({
                     x,
                     y,
@@ -1676,7 +1769,7 @@
                     saveData.highestCompletedLevel = completedLevels;
 
                     CHARACTERS.forEach(c => {
-                        if (c.unlockLevel > prevHighest && c.unlockLevel <= completedLevels) {
+                        if (c.unlockMethod === 'level' && c.unlockLevel > prevHighest && c.unlockLevel <= completedLevels) {
                             newlyUnlockedThisRun.push(c);
                             unlockedNames.push(c.name);
                         }
@@ -1767,10 +1860,10 @@
             hudCharName.textContent = char.name;
 
             // Progress bar toward the next level-based character unlock.
-            const nextLocked = CHARACTERS.find(c => c.unlockLevel > score);
+            const nextLocked = CHARACTERS.find(c => c.unlockMethod === 'level' && c.unlockLevel > score);
             if (nextLocked) {
                 const prevMilestone = CHARACTERS
-                    .filter(c => c.unlockLevel < nextLocked.unlockLevel)
+                    .filter(c => c.unlockMethod === 'level' && c.unlockLevel < nextLocked.unlockLevel)
                     .reduce((max, c) => Math.max(max, c.unlockLevel), 0);
                 const span = Math.max(1, nextLocked.unlockLevel - prevMilestone);
                 const pct = Math.min(100, Math.max(0, ((score - prevMilestone) / span) * 100));
@@ -1872,6 +1965,9 @@
 
             // Flight motion trail
             const activeChar = getSelectedCharacter();
+            if (trailPoints.length >= MAX_TRAIL_POINTS) {
+                trailPoints.shift();
+            }
             trailPoints.push({
                 x: bird.x - 10,
                 y: bird.y,
@@ -2015,7 +2111,8 @@
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.moveTo(0, playableH);
-            for (let x = 0; x <= canvasW + 20; x += 20) {
+            const step = LOW_POWER_MODE ? 32 : 20;
+            for (let x = 0; x <= canvasW + 20; x += step) {
                 const worldX = x + offset;
                 const y = yBase + Math.sin(worldX * freq) * amp + Math.cos(worldX * freq * 0.55) * (amp * 0.5);
                 ctx.lineTo(x, y);
@@ -2057,7 +2154,7 @@
                 const cfg = colors[item.type] || colors.shield;
 
                 ctx.shadowColor = cfg.ring;
-                ctx.shadowBlur = 12;
+                ctx.shadowBlur = LOW_POWER_MODE ? 0 : 12;
                 ctx.fillStyle = cfg.bg;
                 ctx.beginPath();
                 ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
@@ -2141,7 +2238,7 @@
 
                 // Subtle glow/shadow so the character image stands out clearly against any sky
                 ctx.shadowColor = char.lives >= 4 ? 'rgba(251, 191, 36, 0.55)' : 'rgba(15, 23, 42, 0.45)';
-                ctx.shadowBlur = 10;
+                ctx.shadowBlur = LOW_POWER_MODE ? 0 : 10;
                 ctx.drawImage(imgRec.img, -drawW / 2, -drawH / 2, drawW, drawH);
                 ctx.shadowBlur = 0;
             } else {
@@ -2233,7 +2330,7 @@
             ctx.save();
             ctx.fillStyle = palette.celestial;
             ctx.shadowColor = palette.celestial;
-            ctx.shadowBlur = 28;
+            ctx.shadowBlur = LOW_POWER_MODE ? 0 : 28;
             ctx.globalAlpha = 0.85;
             ctx.beginPath();
             ctx.arc(canvasW * 0.8, playableH * 0.18, 28, 0, Math.PI * 2);
@@ -2364,13 +2461,25 @@
         }
 
         function gameLoop(timestamp) {
-            if (!lastFrameTime) lastFrameTime = timestamp;
-            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
-            lastFrameTime = timestamp;
+            animationFrameId = null;
+            if (document.hidden) {
+                lastFrameTime = 0;
+                lastRenderTime = 0;
+                return;
+            }
 
-            update(dt);
-            renderFrame();
-            requestAnimationFrame(gameLoop);
+            if (!lastFrameTime) {
+                lastFrameTime = timestamp;
+            }
+            if (timestamp - lastRenderTime >= FRAME_INTERVAL) {
+                const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+                lastFrameTime = timestamp;
+                update(dt);
+                renderFrame();
+                lastRenderTime = timestamp;
+            }
+
+            animationFrameId = requestAnimationFrame(gameLoop);
         }
 
         // ============================================================================
@@ -2444,7 +2553,7 @@
             const selectedId = getSelectedCharacter().id;
             const unlockedCount = CHARACTERS.filter(isCharacterUnlocked).length;
             document.getElementById('char-unlock-summary').textContent =
-                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked • Reach Level 10 or try the Mystery Box!`;
+                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked · Ritu costs 10 coins · Find Abhi in the Mystery Box.`;
 
             renderMysteryBox();
             renderDamageSoundShop();
@@ -2512,9 +2621,13 @@
                                   }">
                                       ${isSelected ? '<i class="fa-solid fa-check mr-1"></i> Selected' : 'Select'}
                                   </button>`
-                                : `<div class="w-full text-center text-[11px] font-semibold ${isSecretLocked ? 'text-fuchsia-300 border-fuchsia-400/30' : 'text-amber-300/90 border-amber-400/25'} bg-slate-950/60 py-1.5 px-2 rounded-xl border">
-                                      <i class="fa-solid ${char.unlockMethod === 'mystery' ? 'fa-box-open' : isSecretLocked ? 'fa-eye-slash' : 'fa-lock'} mr-1"></i> ${char.unlockMethod === 'mystery' ? '3% chance from Mystery Box' : isSecretLocked ? `Hit Level ${char.unlockLevel} to Reveal` : `Hit Level ${char.unlockLevel} to Unlock`}
-                                  </div>`
+                                : char.unlockMethod === 'coins'
+                                    ? `<button class="btn-unlock-character btn-arcade btn-primary w-full py-1.5 text-xs">
+                                          <i class="fa-solid fa-coins mr-1"></i> Unlock for ${char.unlockPrice} Coins
+                                      </button>`
+                                    : `<div class="w-full text-center text-[11px] font-semibold ${isSecretLocked ? 'text-fuchsia-300 border-fuchsia-400/30' : 'text-amber-300/90 border-amber-400/25'} bg-slate-950/60 py-1.5 px-2 rounded-xl border">
+                                          <i class="fa-solid ${char.unlockMethod === 'mystery' ? 'fa-box-open' : isSecretLocked ? 'fa-eye-slash' : 'fa-lock'} mr-1"></i> ${char.unlockMethod === 'mystery' ? '3% chance from Mystery Box' : isSecretLocked ? `Hit Level ${char.unlockLevel} to Reveal` : `Hit Level ${char.unlockLevel} to Unlock`}
+                                      </div>`
                         }
                     </div>
                 `;
@@ -2525,7 +2638,9 @@
                     if (isSecretLocked) {
                         showToast(char.unlockMethod === 'mystery'
                             ? 'Abhi is a prize in the Mystery Box.'
-                            : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                            : char.unlockMethod === 'coins'
+                                ? `Unlock ${char.name} for ${char.unlockPrice} coins to preview.`
+                                : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
                         return;
                     }
                     sound.init();
@@ -2538,7 +2653,9 @@
                     if (isSecretLocked) {
                         showToast(char.unlockMethod === 'mystery'
                             ? 'Abhi is a prize in the Mystery Box.'
-                            : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                            : char.unlockMethod === 'coins'
+                                ? `Unlock ${char.name} for ${char.unlockPrice} coins to preview.`
+                                : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
                         return;
                     }
                     sound.init();
@@ -2556,6 +2673,11 @@
                         updateStartScreenUI();
                         renderCharacterModal();
                     });
+                }
+
+                const unlockBtn = card.querySelector('.btn-unlock-character');
+                if (unlockBtn) {
+                    unlockBtn.addEventListener('click', () => purchaseCharacter(char.id));
                 }
 
                 rosterGrid.appendChild(card);
@@ -2779,8 +2901,29 @@
             });
         });
 
-        // Resize handling
-        window.addEventListener('resize', resizeCanvas);
+        // Coalesce mobile browser chrome/orientation resize events into one canvas redraw.
+        window.addEventListener('resize', () => {
+            if (resizeFrameId !== null) {
+                cancelAnimationFrame(resizeFrameId);
+            }
+            resizeFrameId = requestAnimationFrame(() => {
+                resizeFrameId = null;
+                resizeCanvas();
+            });
+        }, { passive: true });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (animationFrameId !== null) {
+                    cancelAnimationFrame(animationFrameId);
+                    animationFrameId = null;
+                }
+                lastFrameTime = 0;
+                lastRenderTime = 0;
+            } else if (animationFrameId === null) {
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
+        });
 
         // ============================================================================
         // 10. INITIALIZATION ON WINDOW LOAD
@@ -2791,7 +2934,9 @@
             preloadRosterAssets();
             updateStartScreenUI();
             resizeCanvas();
-            requestAnimationFrame(gameLoop);
+            if (!document.hidden && animationFrameId === null) {
+                animationFrameId = requestAnimationFrame(gameLoop);
+            }
         };
     </script>
 </body>
