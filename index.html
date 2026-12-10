@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Flappy Legends - Custom Character Arcade</title>
+    <!-- Tailwind CSS for responsive layout & UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka for playful arcade headings & Inter for crisp UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp game icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Base resets & arcade typography */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        h1, h2, h3, .font-arcade {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Responsive Game Container */
+        #game-shell {
+            position: relative;
+            width: 100vw;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem;
+        }
+
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            height: 100%;
+            max-height: 820px;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7), 0 0 0 3px rgba(255, 255, 255, 0.12);
+            background: #38bdf8;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* Arcade 3D Bubble Buttons */
+        .btn-arcade {
+            position: relative;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            border-radius: 1rem;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+        }
+
+        .btn-arcade:active {
+            transform: translateY(3px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            color: #1e293b;
+            box-shadow: 0 5px 0 #b45309, 0 10px 20px rgba(245, 158, 11, 0.35);
+        }
+
+        .btn-primary:hover {
+            filter: brightness(1.06);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(245, 158, 11, 0.3);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 0 #0369a1, 0 10px 20px rgba(2, 132, 199, 0.35);
+        }
+
+        .btn-secondary:hover {
+            filter: brightness(1.08);
+        }
+
+        .btn-secondary:active {
+            box-shadow: 0 2px 0 #0369a1;
+        }
+
+        .btn-emerald {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 0 #047857;
+        }
+
+        .btn-emerald:active {
+            box-shadow: 0 1px 0 #047857;
+        }
+
+        .btn-glass {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            color: #f8fafc;
+            border: 1.5px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-glass:hover {
+            background: rgba(30, 41, 59, 0.85);
+        }
+
+        /* Animations */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .animate-float {
+            animation: floatSlow 2.6s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.45), 0 0 0 4px rgba(251, 191, 36, 0.25); }
+            50% { box-shadow: 0 0 32px rgba(251, 191, 36, 0.85), 0 0 0 6px rgba(251, 191, 36, 0.45); }
+        }
+
+        .glow-ring {
+            animation: pulseGlow 2.4s ease-in-out infinite;
+        }
+
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 59, 0.72));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .tab-pill {
+            transition: all 0.18s ease;
+        }
+
+        .tab-pill.active {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            font-weight: 700;
+            box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
+        }
+
+        /* Custom Scrollbar for Character Modal */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.45);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-shell">
+        <!-- Top Control Bar (Outside Canvas for clean gameplay) -->
+        <div class="w-full max-w-[540px] flex items-center justify-between gap-2 mb-2 px-1">
+            <div class="flex items-center gap-2">
+                <span class="font-arcade text-lg sm:text-xl font-bold text-amber-400 drop-shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-feather-pointed"></i> Flappy Legends
+                </span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btn-open-chars-top" class="btn-arcade btn-glass px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5" title="Characters">
+                    <i class="fa-solid fa-users text-sky-400"></i>
+                    <span class="hidden sm:inline">Characters</span>
+                </button>
+                <button id="btn-pause" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-sm" title="Pause / Resume">
+                    <i id="icon-pause" class="fa-solid fa-pause"></i>
+                </button>
+                <button id="btn-mute" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-sm" title="Mute / Unmute">
+                    <i id="icon-mute" class="fa-solid fa-volume-high text-emerald-400"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Game Canvas Wrapper -->
+        <div id="canvas-wrapper">
+            <canvas id="game-canvas"></canvas>
+
+            <!-- Damage Red Vignette Flash -->
+            <div id="hit-vignette" class="pointer-events-none absolute inset-0 z-10 opacity-0 transition-opacity duration-200" style="box-shadow: inset 0 0 70px 18px rgba(239, 68, 68, 0.85);"></div>
+
+            <!-- In-Game HUD Overlay -->
+            <div id="hud-overlay" class="pointer-events-none absolute top-0 left-0 right-0 p-3 sm:p-4 flex items-start justify-between z-10 hidden">
+                <!-- Left: Lives, Level Progress & Active Powerups -->
+                <div class="flex flex-col gap-1.5 max-w-[62%]">
+                    <div id="hud-hearts" class="flex items-center gap-1 bg-slate-900/65 backdrop-blur-md px-2.5 py-1.5 rounded-xl border border-white/15 shadow-lg w-fit">
+                        <!-- Hearts injected dynamically -->
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="hud-level" class="font-arcade text-xs sm:text-sm bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950 font-bold px-2.5 py-0.5 rounded-lg shadow">
+                            LVL 1
+                        </span>
+                        <span id="hud-char-name" class="text-xs font-semibold text-white/95 bg-slate-900/60 backdrop-blur-sm px-2 py-0.5 rounded-lg truncate max-w-[115px] border border-white/10">
+                            Sunny Bird
+                        </span>
+                    </div>
+                    <!-- Level Progress Bar -->
+                    <div class="w-32 sm:w-36 bg-slate-900/65 rounded-full h-2 overflow-hidden border border-white/15 shadow-inner">
+                        <div id="hud-lvl-bar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-200 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <!-- Active Power-Up Pills -->
+                    <div id="hud-powerups" class="flex items-center gap-1.5 flex-wrap mt-0.5"></div>
+                </div>
+
+                <!-- Right: Score & Coins -->
+                <div class="flex flex-col items-end gap-1">
+                    <div id="hud-score" class="font-arcade text-4xl sm:text-5xl font-bold text-white drop-shadow-[0_4px_6px_rgba(0,0,0,0.65)] leading-none">
+                        0
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1 text-xs font-bold text-amber-300 bg-slate-900/65 backdrop-blur-sm px-2 py-0.5 rounded-lg border border-amber-400/30 shadow">
+                            <i class="fa-solid fa-coins text-amber-400"></i>
+                            <span id="hud-coins">0</span>
+                        </div>
+                        <div id="hud-next-lvl" class="text-[11px] font-semibold text-white/90 bg-slate-900/60 px-2 py-0.5 rounded-lg border border-white/10">
+                            0/5
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Level Up Banner -->
+            <div id="level-up-banner" class="pointer-events-none absolute inset-x-0 top-1/4 flex flex-col items-center justify-center z-20 opacity-0 transition-opacity duration-300">
+                <div class="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-arcade text-2xl sm:text-3xl font-bold px-6 py-2 rounded-2xl shadow-2xl border-2 border-white transform scale-105">
+                    <i class="fa-solid fa-star mr-1"></i> LEVEL UP! <i class="fa-solid fa-star ml-1"></i>
+                </div>
+                <div id="level-up-sub" class="mt-1.5 bg-slate-900/80 text-amber-300 text-xs sm:text-sm font-semibold px-3 py-1 rounded-full border border-amber-400/40">
+                    Speed & Challenge Increased!
+                </div>
+            </div>
+
+            <!-- Toast Notification (replaces alert) -->
+            <div id="toast-box" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-all duration-300">
+                <div id="toast-text" class="bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl border border-white/20 shadow-xl whitespace-nowrap">
+                    Notification
+                </div>
+            </div>
+
+            <!-- START SCREEN OVERLAY -->
+            <div id="screen-start" class="absolute inset-0 z-20 flex flex-col items-center justify-center p-5 bg-gradient-to-b from-slate-950/35 via-slate-950/50 to-slate-950/75 backdrop-blur-[2px]">
+                <div class="animate-float mb-3 text-center">
+                    <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-slate-900/80 border-4 border-amber-400 glow-ring mb-3 overflow-hidden" id="start-char-preview">
+                        <!-- Character preview injected here -->
+                    </div>
+                    <h1 class="font-arcade text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-white via-amber-100 to-amber-300 drop-shadow-[0_4px_0_rgba(15,23,42,0.9)]">
+                        Flappy Legends
+                    </h1>
+                    <p class="text-xs sm:text-sm text-sky-100 font-medium mt-1 drop-shadow">
+                        Tap, Click, or Press Space to Flap!
+                    </p>
+                </div>
+
+                <!-- Selected Character Quick Card -->
+                <div class="glass-panel rounded-2xl p-3.5 w-full max-w-xs mb-3 text-center shadow-2xl">
+                    <div class="flex items-center justify-center gap-2">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Active Flyer</span>
+                        <span id="start-char-tier" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-300 border border-sky-400/30">Starter</span>
+                    </div>
+                    <div id="start-char-name" class="font-arcade text-xl text-amber-300 font-bold mt-0.5">Sunny Bird</div>
+                    <div id="start-char-hearts" class="flex items-center justify-center gap-1 mt-1 text-rose-500 text-sm"></div>
+                    <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-white/10 text-xs text-slate-300">
+                        <div>
+                            <div class="text-[10px] text-slate-400 uppercase">Best</div>
+                            <strong id="start-best-score" class="font-arcade text-base text-white">0</strong>
+                        </div>
+                        <div class="border-x border-white/10">
+                            <div class="text-[10px] text-slate-400 uppercase">Max Lvl</div>
+                            <strong id="start-best-lvl" class="font-arcade text-base text-amber-300">0</strong>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400 uppercase">Coins</div>
+                            <strong id="start-total-coins" class="font-arcade text-base text-yellow-300">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Power-up Legend Mini Strip -->
+                <div class="flex items-center justify-center gap-2 w-full max-w-xs mb-4 text-[11px] text-slate-200">
+                    <div class="flex items-center gap-1 bg-slate-900/65 px-2.5 py-1 rounded-full border border-white/10">
+                        <i class="fa-solid fa-coins text-amber-400"></i> Coins
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-900/65 px-2.5 py-1 rounded-full border border-white/10">
+                        <i class="fa-solid fa-shield-halved text-sky-400"></i> Shield
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-900/65 px-2.5 py-1 rounded-full border border-white/10">
+                        <i class="fa-solid fa-snowflake text-cyan-300"></i> Slow-Mo
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col gap-3 w-full max-w-xs">
+                    <button id="btn-play" class="btn-arcade btn-primary py-3.5 text-xl w-full flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i> PLAY NOW
+                    </button>
+                    <button id="btn-chars" class="btn-arcade btn-secondary py-3 text-base w-full flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-users"></i> Select Character
+                    </button>
+                </div>
+            </div>
+
+            <!-- PAUSE OVERLAY -->
+            <div id="screen-pause" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-5 bg-slate-950/70 backdrop-blur-sm">
+                <div class="animate-pop glass-panel rounded-3xl p-6 w-full max-w-xs text-center shadow-2xl">
+                    <h2 class="font-arcade text-3xl text-white mb-4">Paused</h2>
+                    <div class="flex flex-col gap-3">
+                        <button id="btn-resume" class="btn-arcade btn-primary py-3 text-lg w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> Resume
+                        </button>
+                        <button id="btn-restart-pause" class="btn-arcade btn-secondary py-2.5 text-base w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Restart
+                        </button>
+                        <button id="btn-menu-pause" class="btn-arcade btn-glass py-2.5 text-base w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-house"></i> Main Menu
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GAME OVER OVERLAY -->
+            <div id="screen-gameover" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center p-5 bg-slate-950/75 backdrop-blur-sm">
+                <div class="animate-pop glass-panel rounded-3xl p-5 w-full max-w-xs text-center shadow-2xl">
+                    <!-- Medal Badge -->
+                    <div id="go-medal-wrap" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2 border">
+                        <i id="go-medal-icon" class="fa-solid fa-medal"></i>
+                        <span id="go-medal-name">Rookie Flyer</span>
+                    </div>
+
+                    <div class="text-rose-400 font-arcade text-3xl font-bold mb-0.5">Game Over</div>
+                    <p class="text-xs text-slate-300 mb-3.5">Out of hearts! Ready for another flight?</p>
+
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950/75 rounded-2xl p-3 mb-3.5 border border-white/10">
+                        <div class="p-1.5 rounded-xl bg-white/5">
+                            <div class="text-[10px] uppercase text-slate-400 font-semibold">Score</div>
+                            <div id="go-score" class="font-arcade text-2xl text-white font-bold">0</div>
+                        </div>
+                        <div class="p-1.5 rounded-xl bg-white/5">
+                            <div class="text-[10px] uppercase text-slate-400 font-semibold">Best</div>
+                            <div id="go-best" class="font-arcade text-2xl text-amber-400 font-bold">0</div>
+                        </div>
+                        <div class="p-1.5 rounded-xl bg-white/5">
+                            <div class="text-[10px] uppercase text-slate-400 font-semibold">Level</div>
+                            <div id="go-level" class="font-arcade text-xl text-sky-400 font-bold">1</div>
+                        </div>
+                        <div class="p-1.5 rounded-xl bg-white/5">
+                            <div class="text-[10px] uppercase text-slate-400 font-semibold">Coins Earned</div>
+                            <div id="go-coins" class="font-arcade text-xl text-yellow-300 font-bold">+0</div>
+                        </div>
+                    </div>
+
+                    <div id="go-unlocks" class="hidden mb-3.5 bg-emerald-500/15 border border-emerald-400/35 rounded-xl p-2.5 text-xs text-emerald-300">
+                        <div class="font-bold mb-0.5"><i class="fa-solid fa-unlock mr-1"></i> New Flyer Unlocked!</div>
+                        <div id="go-unlocks-list"></div>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5">
+                        <button id="btn-retry" class="btn-arcade btn-primary py-3 text-lg w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Play Again
+                        </button>
+                        <button id="btn-go-chars" class="btn-arcade btn-secondary py-2.5 text-base w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-users"></i> Characters
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHARACTER SELECT MODAL (Developer-Managed Roster) -->
+            <div id="modal-chars" class="hidden absolute inset-0 z-30 flex flex-col bg-slate-950/95 backdrop-blur-md p-4">
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div>
+                        <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
+                            <i class="fa-solid fa-dove text-amber-400"></i> Choose Your Flyer
+                        </h2>
+                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Hit Level 100, 200, 300 &amp; 400 to unlock Rare, Legendary &amp; Mystic flyers!</p>
+                    </div>
+                    <button id="btn-close-chars" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="flex items-center gap-2 pt-3 pb-1">
+                    <button class="tab-pill active px-3 py-1 rounded-xl text-xs bg-slate-800/80 text-slate-300" data-filter="all">All</button>
+                    <button class="tab-pill px-3 py-1 rounded-xl text-xs bg-slate-800/80 text-slate-300" data-filter="unlocked">Unlocked</button>
+                    <button class="tab-pill px-3 py-1 rounded-xl text-xs bg-slate-800/80 text-slate-300" data-filter="locked">Locked</button>
+                </div>
+
+                <!-- Scrollable Character Grid -->
+                <div class="flex-1 overflow-y-auto custom-scroll py-3 pr-1">
+                    <div id="grid-roster-chars" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Character cards injected dynamically from CHARACTER_ROSTER -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DEVELOPER-MANAGED CHARACTER ROSTER
+         * ============================================================================
+         * - photo:       Path to character image in your images/ folder.
+         * - name:        Optional display name override (otherwise auto-generated from photo filename).
+         * - sound:       Path to character's flap sound in sounds/.
+         * - hitSound:    Path to character's meme damage sound in sounds/ (plays when taking a hit).
+         * - lastSound:   Path to character's final-life / game-over sound in sounds/.
+         * - lives:       Number of hearts (3 for Free; 4, 5, or 6 for Rare / Legendary / Mystic).
+         * - unlockLevel: Level required to unlock (0 = Free, 100, 200, 300, 400).
+         * - tier:        'Free' | 'Rare' | 'Legendary' | 'Mystic'
+         * - noPeek:      If true, hides photo, name, and sound preview until unlocked!
+         */
+        const CHARACTER_ROSTER = [
+            // --- FREE STARTER CHARACTER (Unlocked at Level 0) ---
+            {
+                photo: 'images/kunu.png',
+                sound: 'sounds/kunu_flap.mp3',
+                hitSound: 'sounds/kunu_hit.mp3',
+                lastSound: 'sounds/kunu_last.mp3',
+                lives: 3,
+                unlockLevel: 0,
+                tier: 'Free',
+                noPeek: false,
+                hitPopup: 'OOF!',
+                fallback: { color: '#38bdf8', accent: '#0284c7', eyeColor: '#0f172a', icon: 'fa-feather', synth: 'chirp', memeHit: 'oof' }
+            },
+
+            // --- RARE CHARACTER (Unlocks at Level 100) ---
+            {
+                photo: 'images/modi.png',
+                sound: 'sounds/modi_flap.mp3',
+                hitSound: 'sounds/modi_hit.mp3',
+                lastSound: 'sounds/modi_last.mp3',
+                lives: 4,
+                unlockLevel: 100,
+                tier: 'Rare',
+                noPeek: false,
+                hitPopup: 'VINE BOOM!',
+                fallback: { color: '#fb923c', accent: '#f97316', eyeColor: '#ffffff', icon: 'fa-crown', synth: 'chime', memeHit: 'vine_boom' }
+            },
+
+            // --- SECRET LEGENDARY CHARACTER (Unlocks at Level 200 — NO PEEKING!) ---
+            {
+                photo: 'images/ritu.png',
+                sound: 'sounds/ritu_flap.mp3',
+                hitSound: 'sounds/ritu_hit.mp3',
+                lastSound: 'sounds/ritu_last.mp3',
+                lives: 5,
+                unlockLevel: 200,
+                tier: 'Legendary',
+                noPeek: true,
+                hitPopup: 'BRUH!',
+                fallback: { color: '#facc15', accent: '#ca8a04', eyeColor: '#0f172a', icon: 'fa-star', synth: 'whoosh', memeHit: 'bruh' }
+            },
+
+            // --- LEGENDARY CHARACTER (Unlocks at Level 300) ---
+            {
+                name: 'Speed',
+                photo: 'images/spped.png',
+                sound: 'sounds/speed_flap.mp3',
+                hitSound: 'sounds/speed_hit.mp3',
+                lastSound: 'sounds/speed_last.mp3',
+                lives: 5,
+                unlockLevel: 300,
+                tier: 'Legendary',
+                noPeek: false,
+                hitPopup: 'WOOF! SIUU!',
+                fallback: { color: '#f43f5e', accent: '#be123c', eyeColor: '#ffffff', icon: 'fa-bolt', synth: 'roar', memeHit: 'bark' }
+            },
+
+            // --- SECRET MYSTIC CHARACTER (Unlocks at Level 400 — NO PEEKING!) ---
+            {
+                photo: 'images/abhi.png',
+                sound: 'sounds/abhi_flap.mp3',
+                hitSound: 'sounds/abhi_hit.mp3',
+                lastSound: 'sounds/abhi_last.mp3',
+                lives: 6,
+                unlockLevel: 400,
+                tier: 'Mystic',
+                noPeek: true,
+                hitPopup: 'EMOTIONAL DAMAGE!',
+                fallback: { color: '#a855f7', accent: '#ec4899', eyeColor: '#38bdf8', icon: 'fa-meteor', synth: 'sparkle', memeHit: 'emotional' }
+            }
+        ];
+
+        /**
+         * Automatically extracts a clean Title Case character name from a photo file path.
+         * Example: 'images/neon_falcon.png' -> 'Neon Falcon'
+         */
+        function formatNameFromPhoto(photoPath) {
+            if (!photoPath || typeof photoPath !== 'string') return 'Mystery Flyer';
+            const filename = photoPath.split('/').pop().split('\\').pop();
+            const withoutExt = filename.replace(/\.[^/.]+$/, '');
+            const spaced = withoutExt.replace(/[_-]+/g, ' ').trim();
+            if (!spaced) return 'Mystery Flyer';
+            return spaced.replace(/\b\w/g, ch => ch.toUpperCase());
+        }
+
+        // Normalize roster entries with stable IDs and auto-generated names
+        const CHARACTERS = CHARACTER_ROSTER.map((entry, idx) => ({
+            id: `char_${idx}_${entry.photo.replace(/[^a-zA-Z0-9]/g, '_')}`,
+            name: entry.name || formatNameFromPhoto(entry.photo),
+            photo: entry.photo,
+            sound: entry.sound,
+            hitSound: entry.hitSound || '',
+            lastSound: entry.lastSound || '',
+            lives: entry.lives || 3,
+            unlockLevel: entry.unlockLevel || 0,
+            tier: entry.tier || 'Free',
+            noPeek: Boolean(entry.noPeek),
+            hitPopup: entry.hitPopup || 'OUCH!',
+            fallback: entry.fallback || {
+                color: '#38bdf8',
+                accent: '#0284c7',
+                eyeColor: '#0f172a',
+                icon: 'fa-dove',
+                synth: 'chirp',
+                memeHit: 'oof'
+            }
+        }));
+
+        // ============================================================================
+        // 1. ASSET LOADER (Smart Image & Audio Preloading with Graceful Fallback)
+        // ============================================================================
+        const loadedImages = new Map();    // charId -> { img, ready }
+        const loadedAudio = new Map();     // charId -> { audio, ready }
+        const loadedHitAudio = new Map();  // charId -> { audio, ready }
+        const loadedLastAudio = new Map(); // charId -> { audio, ready }
+
+        function preloadRosterAssets() {
+            CHARACTERS.forEach(char => {
+                // Attempt to load character photo across common paths & filename cases
+                if (char.photo) {
+                    const img = new Image();
+                    const fileName = char.photo.split('/').pop();
+                    const capFileName = fileName.charAt(0).toUpperCase() + fileName.slice(1);
+                    const candidates = [
+                        char.photo,
+                        fileName,
+                        `images/${capFileName}`,
+                        capFileName
+                    ];
+                    // Also check 'speed.png' in case 'spped.png' gets renamed
+                    if (fileName.toLowerCase() === 'spped.png') {
+                        candidates.push('images/speed.png', 'speed.png');
+                    }
+
+                    const record = { img, ready: false, src: char.photo, attemptIdx: 0 };
+                    img.onload = () => {
+                        record.ready = true;
+                        record.src = img.src;
+                        updateStartScreenUI();
+                        if (!modalChars.classList.contains('hidden')) {
+                            renderCharacterModal();
+                        }
+                        renderFrame();
+                    };
+                    img.onerror = () => {
+                        record.attemptIdx += 1;
+                        if (record.attemptIdx < candidates.length) {
+                            img.src = candidates[record.attemptIdx];
+                        } else {
+                            record.ready = false; // Silently use vector fallback if image is not hosted yet
+                        }
+                    };
+                    img.src = candidates[0];
+                    loadedImages.set(char.id, record);
+                }
+
+                // Attempt to load character flap sound
+                if (char.sound) {
+                    const audio = new Audio();
+                    const record = { audio, ready: false };
+                    audio.addEventListener('canplaythrough', () => {
+                        record.ready = true;
+                    }, { once: true });
+                    audio.addEventListener('error', () => {
+                        record.ready = false; // Silently use Web Audio synth fallback
+                    }, { once: true });
+                    audio.preload = 'auto';
+                    audio.src = char.sound;
+                    loadedAudio.set(char.id, record);
+                }
+
+                // Attempt to load character's meme damage sound
+                if (char.hitSound) {
+                    const hitAudio = new Audio();
+                    const record = { audio: hitAudio, ready: false };
+                    hitAudio.addEventListener('canplaythrough', () => {
+                        record.ready = true;
+                    }, { once: true });
+                    hitAudio.addEventListener('error', () => {
+                        record.ready = false; // Silently use Web Audio meme synth fallback
+                    }, { once: true });
+                    hitAudio.preload = 'auto';
+                    hitAudio.src = char.hitSound;
+                    loadedHitAudio.set(char.id, record);
+                }
+
+                // Attempt to load character's distinct last-life / game-over sound
+                if (char.lastSound) {
+                    const lastAudio = new Audio();
+                    const record = { audio: lastAudio, ready: false };
+                    lastAudio.addEventListener('canplaythrough', () => {
+                        record.ready = true;
+                    }, { once: true });
+                    lastAudio.addEventListener('error', () => {
+                        record.ready = false; // Silently use Web Audio game-over synth fallback
+                    }, { once: true });
+                    lastAudio.preload = 'auto';
+                    lastAudio.src = char.lastSound;
+                    loadedLastAudio.set(char.id, record);
+                }
+            });
+        }
+
+        // ============================================================================
+        // 2. AUDIO ENGINE (External Audio File + Web Audio API Synth Fallback)
+        // ============================================================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        this.ctx = new AudioCtx();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+
+            setMuted(muteState) {
+                this.muted = muteState;
+            }
+
+            /**
+             * Plays the character's external audio file if available; otherwise plays its unique synth sound.
+             */
+            playFlap(character) {
+                if (this.muted) return;
+                this.init();
+
+                const audioRec = loadedAudio.get(character.id);
+                if (audioRec && audioRec.ready) {
+                    try {
+                        audioRec.audio.currentTime = 0;
+                        audioRec.audio.volume = 0.85;
+                        audioRec.audio.play().catch(() => this.playSynth(character.fallback.synth));
+                        return;
+                    } catch (e) {
+                        // Fall through to synth
+                    }
+                }
+
+                this.playSynth(character.fallback.synth || 'chirp');
+            }
+
+            /**
+             * Distinct synthesized flap sounds via Web Audio API
+             */
+            playSynth(type) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                try {
+                    if (type === 'chirp') {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(420, now);
+                        osc.frequency.exponentialRampToValueAtTime(780, now + 0.09);
+                        gain.gain.setValueAtTime(0.22, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.12);
+                    } else if (type === 'blip') {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(280, now);
+                        osc.frequency.setValueAtTime(520, now + 0.04);
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.11);
+                    } else if (type === 'whoosh') {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(620, now);
+                        osc.frequency.exponentialRampToValueAtTime(240, now + 0.11);
+                        gain.gain.setValueAtTime(0.2, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.13);
+                    } else if (type === 'chime') {
+                        [660, 990].forEach((freq, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.03);
+                            osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.16);
+                            gain.gain.setValueAtTime(0.16, now + idx * 0.03);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(now + idx * 0.03);
+                            osc.stop(now + 0.21);
+                        });
+                    } else if (type === 'roar') {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(160, now);
+                        osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.17);
+                    } else if (type === 'sparkle') {
+                        [520, 780, 1180].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + i * 0.025);
+                            gain.gain.setValueAtTime(0.13, now + i * 0.025);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.025 + 0.1);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(now + i * 0.025);
+                            osc.stop(now + i * 0.025 + 0.11);
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            playScore() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(720, now);
+                    osc.frequency.setValueAtTime(960, now + 0.06);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } catch (e) {}
+            }
+
+            playHit() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }
+
+            /**
+             * Plays the character's unique meme damage sound when taking a hit.
+             * Uses the character's custom `hitSound` MP3 if available, otherwise
+             * plays a distinct meme-inspired Web Audio synth effect.
+             */
+            playCharacterHit(character) {
+                if (this.muted) return;
+                this.init();
+
+                if (character) {
+                    const hitRec = loadedHitAudio.get(character.id);
+                    if (hitRec && hitRec.ready) {
+                        try {
+                            hitRec.audio.currentTime = 0;
+                            hitRec.audio.volume = 0.9;
+                            hitRec.audio.play().catch(() => this.playMemeHitSynth(character.fallback.memeHit));
+                            return;
+                        } catch (e) {
+                            // Fall through to meme synth
+                        }
+                    }
+                    this.playMemeHitSynth(character.fallback.memeHit || 'oof');
+                } else {
+                    this.playHit();
+                }
+            }
+
+            /**
+             * Built-in meme-style damage sound fallbacks (Oof, Vine Boom, Bruh, Bark, Emotional Damage)
+             */
+            playMemeHitSynth(type) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                try {
+                    if (type === 'oof') {
+                        // Classic descending "OOF!" comic thud
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(360, now);
+                        osc.frequency.exponentialRampToValueAtTime(135, now + 0.18);
+                        gain.gain.setValueAtTime(0.32, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.24);
+                    } else if (type === 'vine_boom') {
+                        // Deep bassy Vine Boom thud
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(140, now);
+                        osc.frequency.exponentialRampToValueAtTime(34, now + 0.45);
+                        gain.gain.setValueAtTime(0.45, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.52);
+                    } else if (type === 'bruh') {
+                        // Low pitched comical "Bruh" wobble
+                        const osc = this.ctx.createOscillator();
+                        const lfo = this.ctx.createOscillator();
+                        const lfoGain = this.ctx.createGain();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(125, now);
+                        osc.frequency.linearRampToValueAtTime(88, now + 0.32);
+                        lfo.frequency.setValueAtTime(18, now);
+                        lfoGain.gain.setValueAtTime(14, now);
+                        lfo.connect(lfoGain);
+                        lfoGain.connect(osc.frequency);
+                        gain.gain.setValueAtTime(0.24, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        lfo.start(now);
+                        osc.stop(now + 0.36);
+                        lfo.stop(now + 0.36);
+                    } else if (type === 'bark') {
+                        // Rapid double-bark hype sound for Speed
+                        [0, 0.12].forEach((offset, idx) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'sawtooth';
+                            const t = now + offset;
+                            osc.frequency.setValueAtTime(idx === 0 ? 480 : 560, t);
+                            osc.frequency.exponentialRampToValueAtTime(160, t + 0.09);
+                            gain.gain.setValueAtTime(0.26, t);
+                            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(t);
+                            osc.stop(t + 0.11);
+                        });
+                    } else if (type === 'emotional') {
+                        // Dramatic "Emotional Damage" gong + sad descent
+                        const notes = [330, 293.66, 261.63, 196];
+                        notes.forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'triangle';
+                            const t = now + i * 0.08;
+                            osc.frequency.setValueAtTime(freq, t);
+                            gain.gain.setValueAtTime(0.22, t);
+                            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(t);
+                            osc.stop(t + 0.18);
+                        });
+                    } else {
+                        this.playHit();
+                    }
+                } catch (e) {}
+            }
+
+            /**
+             * Distinct sound played when the player's LAST life ends (Game Over).
+             * Uses the character's custom `lastSound` audio file if available,
+             * otherwise plays a dramatic descending arcade Game Over melody.
+             */
+            playLastSound(character) {
+                if (this.muted) return;
+                this.init();
+
+                if (character) {
+                    const lastRec = loadedLastAudio.get(character.id);
+                    if (lastRec && lastRec.ready) {
+                        try {
+                            lastRec.audio.currentTime = 0;
+                            lastRec.audio.volume = 0.9;
+                            lastRec.audio.play().catch(() => this.playLastSynth());
+                            return;
+                        } catch (e) {
+                            // Fall through to synth
+                        }
+                    }
+                }
+                this.playLastSynth();
+            }
+
+            playLastSynth() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    // Dramatic descending 4-note Game Over tone (clearly different from normal hit)
+                    const notes = [392.0, 349.23, 311.13, 220.0];
+                    notes.forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = i === notes.length - 1 ? 'sawtooth' : 'triangle';
+                        const start = now + i * 0.11;
+                        const dur = i === notes.length - 1 ? 0.42 : 0.14;
+                        osc.frequency.setValueAtTime(freq, start);
+                        if (i === notes.length - 1) {
+                            osc.frequency.exponentialRampToValueAtTime(110, start + dur);
+                        }
+                        gain.gain.setValueAtTime(0.22, start);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(start);
+                        osc.stop(start + dur + 0.02);
+                    });
+                } catch (e) {}
+            }
+
+            playCoin() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(987.77, now);
+                    osc.frequency.setValueAtTime(1318.51, now + 0.055);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                } catch (e) {}
+            }
+
+            playPowerup() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    [440, 554.37, 659.25, 880].forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+                        gain.gain.setValueAtTime(0.15, now + i * 0.045);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.16);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.045);
+                        osc.stop(now + i * 0.045 + 0.17);
+                    });
+                } catch (e) {}
+            }
+
+            playShieldBreak() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.22);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }
+
+            playLevelUp() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        const start = now + i * 0.07;
+                        osc.frequency.setValueAtTime(freq, start);
+                        gain.gain.setValueAtTime(0.18, start);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(start);
+                        osc.stop(start + 0.24);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        const LEVEL_PALETTES = [
+            { skyTop: '#0284c7', skyBottom: '#bae6fd', hillFar: '#7dd3fc', hillNear: '#38bdf8', pipe: '#22c55e', pipeDark: '#15803d', ground: '#d97706', stars: false, celestial: '#fef08a' }, // Lvl 1: Sunny Day
+            { skyTop: '#ea580c', skyBottom: '#fde68a', hillFar: '#fb923c', hillNear: '#c2410c', pipe: '#16a34a', pipeDark: '#14532d', ground: '#b45309', stars: false, celestial: '#fffbeb' }, // Lvl 2: Golden Sunset
+            { skyTop: '#4f46e5', skyBottom: '#c084fc', hillFar: '#6366f1', hillNear: '#3730a3', pipe: '#0ea5e9', pipeDark: '#0369a1', ground: '#4c1d95', stars: true,  celestial: '#e0e7ff' }, // Lvl 3: Twilight
+            { skyTop: '#020617', skyBottom: '#1e293b', hillFar: '#1e293b', hillNear: '#0f172a', pipe: '#10b981', pipeDark: '#047857', ground: '#1e293b', stars: true,  celestial: '#f8fafc' }, // Lvl 4: Starry Night
+            { skyTop: '#9f1239', skyBottom: '#fb7185', hillFar: '#be123c', hillNear: '#881337', pipe: '#f59e0b', pipeDark: '#b45309', ground: '#4c0519', stars: true,  celestial: '#fecdd3' }, // Lvl 5: Crimson Sky
+            { skyTop: '#064e3b', skyBottom: '#34d399', hillFar: '#047857', hillNear: '#065f46', pipe: '#8b5cf6', pipeDark: '#5b21b6', ground: '#022c22', stars: true,  celestial: '#a7f3d0' }  // Lvl 6+: Aurora
+        ];
+
+        // ============================================================================
+        // 3. STATE & STORAGE MANAGEMENT
+        // ============================================================================
+        const STORAGE_KEY = 'flappy_legends_roster_v2';
+        const sound = new SoundEngine();
+
+        let saveData = {
+            bestScore: 0,
+            highestCompletedLevel: 0,
+            totalCoins: 0,
+            selectedCharId: CHARACTERS[0]?.id || ''
+        };
+
+        function loadSaveData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    saveData = { ...saveData, ...parsed };
+                }
+            } catch (e) {
+                console.warn('Could not load save data:', e);
+            }
+        }
+
+        function persistSaveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+            } catch (e) {
+                // Ignore storage errors gracefully
+            }
+        }
+
+        function isCharacterUnlocked(char) {
+            return saveData.highestCompletedLevel >= char.unlockLevel;
+        }
+
+        function getSelectedCharacter() {
+            const found = CHARACTERS.find(c => c.id === saveData.selectedCharId && isCharacterUnlocked(c));
+            return found || CHARACTERS[0];
+        }
+
+        // ============================================================================
+        // 4. DOM REFERENCES & TOAST HELPER
+        // ============================================================================
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
+
+        const hudOverlay = document.getElementById('hud-overlay');
+        const hudHearts = document.getElementById('hud-hearts');
+        const hudLevel = document.getElementById('hud-level');
+        const hudCharName = document.getElementById('hud-char-name');
+        const hudScore = document.getElementById('hud-score');
+        const hudCoins = document.getElementById('hud-coins');
+        const hudLvlBar = document.getElementById('hud-lvl-bar');
+        const hudPowerups = document.getElementById('hud-powerups');
+        const hudNextLvl = document.getElementById('hud-next-lvl');
+        const hitVignette = document.getElementById('hit-vignette');
+        const levelUpBanner = document.getElementById('level-up-banner');
+        const levelUpSub = document.getElementById('level-up-sub');
+
+        const screenStart = document.getElementById('screen-start');
+        const screenPause = document.getElementById('screen-pause');
+        const screenGameOver = document.getElementById('screen-gameover');
+        const modalChars = document.getElementById('modal-chars');
+
+        const toastBox = document.getElementById('toast-box');
+        const toastText = document.getElementById('toast-text');
+        let toastTimer = null;
+
+        function showToast(msg) {
+            toastText.textContent = msg;
+            toastBox.classList.remove('opacity-0', 'translate-y-2');
+            toastBox.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastBox.classList.remove('opacity-100', 'translate-y-0');
+                toastBox.classList.add('opacity-0', 'translate-y-2');
+            }, 2600);
+        }
+
+        // ============================================================================
+        // 5. GAME ENGINE VARIABLES & PHYSICS
+        // ============================================================================
+        let canvasW = 400;
+        let canvasH = 650;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const STATE = {
+            START: 'START',
+            PLAYING: 'PLAYING',
+            PAUSED: 'PAUSED',
+            GAMEOVER: 'GAMEOVER'
+        };
+
+        let gameState = STATE.START;
+        let score = 0;
+        let runCoins = 0;
+        let currentLevel = 1;
+        let lives = 3;
+        let maxLives = 3;
+        let invincibilityTimer = 0; // seconds remaining (2.0s on hit)
+        let hasShield = false;
+        let slowMoTimer = 0;        // seconds remaining for Slow-Mo power-up
+        let screenShake = 0;        // intensity of screen shake
+        let newlyUnlockedThisRun = [];
+        let activeCharFilter = 'all';
+
+        // Bird physics
+        const bird = {
+            x: 100,
+            y: 250,
+            vy: 0,
+            radius: 22,
+            rotation: 0,
+            wingPhase: 0
+        };
+
+        // Pipes, Collectibles & Environment
+        let pipes = [];
+        let collectibles = [];   // coins & power-ups (shield, slowmo, heart)
+        let floatingTexts = [];  // canvas popups ("+1", "SHIELD!", etc.)
+        let trailPoints = [];    // glowing flight trail
+        let particles = [];
+        let clouds = [];
+        let stars = [];
+        let groundOffset = 0;
+        let hillOffsetFar = 0;
+        let hillOffsetNear = 0;
+        let pipeSpawnTimer = 0;
+        let pipesSpawnedCount = 0;
+        let lastFrameTime = 0;
+
+        // Every pipe passed advances your Level by 1 (so hitting 100, 200, 300, 400 unlocks characters!)
+        const PIPES_PER_LEVEL = 1;
+        const WORLD_THEME_STEP = 10;
+        const GROUND_HEIGHT = 64;
+
+        /**
+         * Resize canvas cleanly to match container & device pixel ratio
+         */
+        function resizeCanvas() {
+            const rect = canvasWrapper.getBoundingClientRect();
+            canvasW = Math.max(280, Math.floor(rect.width));
+            canvasH = Math.max(400, Math.floor(rect.height));
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = canvasW * dpr;
+            canvas.height = canvasH * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            bird.x = Math.round(canvasW * 0.28);
+            if (gameState === STATE.START) {
+                bird.y = Math.round((canvasH - GROUND_HEIGHT) * 0.48);
+            }
+            initClouds();
+            initStars();
+            renderFrame();
+        }
+
+        function initClouds() {
+            clouds = [];
+            for (let i = 0; i < 5; i++) {
+                clouds.push({
+                    x: Math.random() * canvasW,
+                    y: 40 + Math.random() * (canvasH * 0.35),
+                    scale: 0.6 + Math.random() * 0.7,
+                    speed: 14 + Math.random() * 18
+                });
+            }
+        }
+
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 36; i++) {
+                stars.push({
+                    x: Math.random() * canvasW,
+                    y: Math.random() * (canvasH * 0.58),
+                    r: 0.8 + Math.random() * 1.8,
+                    twinkle: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        // ============================================================================
+        // 6. GAMEPLAY LOGIC (Start, Flap, Hit, Level Up, Game Over)
+        // ============================================================================
+        function startGame() {
+            sound.init();
+            const char = getSelectedCharacter();
+
+            score = 0;
+            runCoins = 0;
+            currentLevel = 1;
+            maxLives = char.lives;
+            lives = char.lives;
+            invincibilityTimer = 0;
+            hasShield = false;
+            slowMoTimer = 0;
+            screenShake = 0;
+            pipesSpawnedCount = 0;
+            newlyUnlockedThisRun = [];
+
+            bird.x = Math.round(canvasW * 0.28);
+            bird.y = Math.round((canvasH - GROUND_HEIGHT) * 0.45);
+            bird.vy = 0;
+            bird.rotation = 0;
+
+            pipes = [];
+            collectibles = [];
+            floatingTexts = [];
+            trailPoints = [];
+            particles = [];
+            pipeSpawnTimer = 0.6; // First pipe spawns shortly after start
+
+            gameState = STATE.PLAYING;
+            screenStart.classList.add('hidden');
+            screenPause.classList.add('hidden');
+            screenGameOver.classList.add('hidden');
+            modalChars.classList.add('hidden');
+            hudOverlay.classList.remove('hidden');
+
+            updateHUD();
+            flap(); // Give an immediate upward hop on start
+        }
+
+        function flap() {
+            if (gameState !== STATE.PLAYING) return;
+            const char = getSelectedCharacter();
+            bird.vy = -345; // Crisp upward impulse (px/sec)
+            sound.playFlap(char);
+            spawnParticles(bird.x - 10, bird.y + 8, char.fallback.color || '#ffffff', 6);
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff') {
+            floatingTexts.push({
+                x,
+                y,
+                vy: -55,
+                life: 0.9,
+                maxLife: 0.9,
+                text,
+                color
+            });
+        }
+
+        function triggerHitFlash() {
+            hitVignette.classList.remove('opacity-0');
+            hitVignette.classList.add('opacity-100');
+            setTimeout(() => {
+                hitVignette.classList.remove('opacity-100');
+                hitVignette.classList.add('opacity-0');
+            }, 220);
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x,
+                    y,
+                    vx: -40 - Math.random() * 80,
+                    vy: (Math.random() - 0.5) * 120,
+                    life: 0.45 + Math.random() * 0.25,
+                    maxLife: 0.7,
+                    size: 3 + Math.random() * 4,
+                    color
+                });
+            }
+        }
+
+        function getLevelSettings() {
+            // Smoothly ramp difficulty every 10 levels so Levels 100–400 stay exciting and playable
+            const tierStage = Math.floor((currentLevel - 1) / WORLD_THEME_STEP);
+            let speed = Math.min(285, 155 + tierStage * 12);
+            if (slowMoTimer > 0) speed *= 0.62; // Slow-Mo feather active!
+            const gap = Math.max(124, 168 - tierStage * 4);
+            const spawnInterval = Math.max(1.15, 1.75 - tierStage * 0.05);
+            return { speed, gap, spawnInterval };
+        }
+
+        function spawnPipe() {
+            const { gap } = getLevelSettings();
+            const playableH = canvasH - GROUND_HEIGHT;
+            const minTop = 58;
+            const maxTop = Math.max(minTop + 20, playableH - gap - 58);
+            const topHeight = minTop + Math.random() * (maxTop - minTop);
+            pipesSpawnedCount += 1;
+
+            // Starting at Level 15, some pipes gently oscillate vertically for extra excitement!
+            const isMoving = currentLevel >= 15 && Math.random() < Math.min(0.55, 0.22 + Math.floor((currentLevel - 15) / 20) * 0.08);
+            const pipeX = canvasW + 40;
+            const pipeW = 62;
+
+            pipes.push({
+                x: pipeX,
+                width: pipeW,
+                baseTopHeight: topHeight,
+                topHeight,
+                gap,
+                passed: false,
+                isMoving,
+                movePhase: Math.random() * Math.PI * 2,
+                moveAmp: isMoving ? 24 + Math.random() * 18 : 0,
+                moveSpeed: 1.6 + Math.random() * 0.8
+            });
+
+            // Spawn a collectible coin or power-up inside the pipe gap
+            const centerY = topHeight + gap * 0.5;
+            if (pipesSpawnedCount % 6 === 0) {
+                // Spawn a special Power-Up (Heart if injured, else Shield or Slow-Mo)
+                let type = Math.random() < 0.55 ? 'shield' : 'slowmo';
+                if (lives < maxLives && Math.random() < 0.45) {
+                    type = 'heart';
+                }
+                collectibles.push({
+                    x: pipeX + pipeW / 2,
+                    y: centerY,
+                    radius: 16,
+                    type,
+                    phase: Math.random() * Math.PI * 2,
+                    collected: false
+                });
+            } else if (Math.random() < 0.65) {
+                // Spawn a golden coin
+                collectibles.push({
+                    x: pipeX + pipeW / 2,
+                    y: centerY + (Math.random() - 0.5) * (gap * 0.28),
+                    radius: 13,
+                    type: 'coin',
+                    phase: Math.random() * Math.PI * 2,
+                    collected: false
+                });
+            }
+        }
+
+        function handleCollision() {
+            if (invincibilityTimer > 0) return;
+
+            // If Shield Bubble is active, absorb the hit without losing a heart!
+            if (hasShield) {
+                hasShield = false;
+                invincibilityTimer = 1.5;
+                screenShake = 8;
+                sound.playShieldBreak();
+                spawnParticles(bird.x, bird.y, '#38bdf8', 18);
+                addFloatingText(bird.x, bird.y - 24, 'SHIELD SAVED!', '#38bdf8');
+                const centerY = (canvasH - GROUND_HEIGHT) * 0.48;
+                bird.vy = bird.y > centerY ? -270 : -160;
+                bird.y = Math.max(bird.radius + 10, Math.min(canvasH - GROUND_HEIGHT - bird.radius - 10, bird.y));
+                updateHUD();
+                return;
+            }
+
+            lives -= 1;
+            screenShake = 11;
+            triggerHitFlash();
+            spawnParticles(bird.x, bird.y, '#ef4444', 16);
+
+            if (lives <= 0) {
+                // Play distinct final-life / game-over sound
+                sound.playLastSound(getSelectedCharacter());
+                addFloatingText(bird.x, bird.y - 24, 'OUT OF LIVES!', '#fb7185');
+                updateHUD();
+                triggerGameOver();
+            } else {
+                const activeChar = getSelectedCharacter();
+                sound.playCharacterHit(activeChar);
+                // Grant 3 seconds of invincibility + gentle safe bounce toward vertical center
+                invincibilityTimer = 3.0;
+                addFloatingText(bird.x, bird.y - 34, activeChar.hitPopup || 'OUCH!', '#fb7185');
+                addFloatingText(bird.x, bird.y - 12, 'INVINCIBLE 3s!', '#fde047');
+                const centerY = (canvasH - GROUND_HEIGHT) * 0.48;
+                bird.vy = bird.y > centerY ? -290 : -180;
+                // Keep bird safely inside vertical bounds
+                bird.y = Math.max(bird.radius + 10, Math.min(canvasH - GROUND_HEIGHT - bird.radius - 10, bird.y));
+                updateHUD();
+            }
+        }
+
+        function checkLevelProgression() {
+            const completedLevels = Math.floor(score / PIPES_PER_LEVEL);
+            const newLevel = completedLevels + 1;
+
+            if (newLevel > currentLevel) {
+                currentLevel = newLevel;
+
+                let unlockedNames = [];
+
+                // Check & save newly completed level + character unlocks (100, 200, 300, 400)
+                if (completedLevels > saveData.highestCompletedLevel) {
+                    const prevHighest = saveData.highestCompletedLevel;
+                    saveData.highestCompletedLevel = completedLevels;
+
+                    CHARACTERS.forEach(c => {
+                        if (c.unlockLevel > prevHighest && c.unlockLevel <= completedLevels) {
+                            newlyUnlockedThisRun.push(c);
+                            unlockedNames.push(c.name);
+                        }
+                    });
+                    persistSaveData();
+                }
+
+                // Show celebratory Level Up banner on character unlocks or every 10 levels
+                if (unlockedNames.length > 0 || completedLevels % WORLD_THEME_STEP === 0) {
+                    sound.playLevelUp();
+                    levelUpSub.textContent = unlockedNames.length > 0
+                        ? `Unlocked: ${unlockedNames.join(', ')}!`
+                        : `Level ${completedLevels} Reached • New Sky Theme!`;
+
+                    levelUpBanner.classList.remove('opacity-0');
+                    levelUpBanner.classList.add('opacity-100');
+                    setTimeout(() => {
+                        levelUpBanner.classList.remove('opacity-100');
+                        levelUpBanner.classList.add('opacity-0');
+                    }, 2200);
+                }
+            }
+        }
+
+        function getMedalForScore(s) {
+            if (s >= 30) return { name: 'Legend Wing', icon: 'fa-crown', cls: 'bg-purple-500/25 text-purple-200 border-purple-400/50' };
+            if (s >= 20) return { name: 'Platinum Ace', icon: 'fa-gem', cls: 'bg-cyan-500/25 text-cyan-200 border-cyan-400/50' };
+            if (s >= 12) return { name: 'Gold Flyer', icon: 'fa-trophy', cls: 'bg-amber-500/25 text-amber-200 border-amber-400/50' };
+            if (s >= 6)  return { name: 'Silver Glider', icon: 'fa-medal', cls: 'bg-slate-400/25 text-slate-200 border-slate-300/50' };
+            if (s >= 2)  return { name: 'Bronze Hopper', icon: 'fa-award', cls: 'bg-orange-500/25 text-orange-200 border-orange-400/50' };
+            return { name: 'Rookie Flyer', icon: 'fa-feather', cls: 'bg-slate-700/40 text-slate-300 border-white/15' };
+        }
+
+        function triggerGameOver() {
+            gameState = STATE.GAMEOVER;
+            if (score > saveData.bestScore) {
+                saveData.bestScore = score;
+            }
+            saveData.totalCoins = (saveData.totalCoins || 0) + runCoins;
+            persistSaveData();
+
+            document.getElementById('go-score').textContent = score;
+            document.getElementById('go-best').textContent = saveData.bestScore;
+            document.getElementById('go-level').textContent = currentLevel;
+            document.getElementById('go-coins').textContent = `+${runCoins}`;
+
+            // Medal display
+            const medal = getMedalForScore(score);
+            const medalWrap = document.getElementById('go-medal-wrap');
+            medalWrap.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold mb-2 border ${medal.cls}`;
+            document.getElementById('go-medal-icon').className = `fa-solid ${medal.icon}`;
+            document.getElementById('go-medal-name').textContent = medal.name;
+
+            const unlocksBox = document.getElementById('go-unlocks');
+            const unlocksList = document.getElementById('go-unlocks-list');
+            if (newlyUnlockedThisRun.length > 0) {
+                unlocksBox.classList.remove('hidden');
+                unlocksList.textContent = newlyUnlockedThisRun
+                    .map(c => `${c.name} (${c.lives} Lives)`)
+                    .join(', ');
+            } else {
+                unlocksBox.classList.add('hidden');
+            }
+
+            hudOverlay.classList.add('hidden');
+            screenGameOver.classList.remove('hidden');
+            updateStartScreenUI();
+        }
+
+        function togglePause() {
+            if (gameState === STATE.PLAYING) {
+                gameState = STATE.PAUSED;
+                screenPause.classList.remove('hidden');
+                document.getElementById('icon-pause').className = 'fa-solid fa-play';
+            } else if (gameState === STATE.PAUSED) {
+                gameState = STATE.PLAYING;
+                screenPause.classList.add('hidden');
+                document.getElementById('icon-pause').className = 'fa-solid fa-pause';
+                lastFrameTime = performance.now();
+            }
+        }
+
+        function updateHUD() {
+            const char = getSelectedCharacter();
+            hudScore.textContent = score;
+            hudCoins.textContent = runCoins;
+            hudLevel.textContent = `LVL ${score}`;
+            hudCharName.textContent = char.name;
+
+            // Progress bar toward the next locked character milestone (100, 200, 300, 400)
+            const nextLocked = CHARACTERS.find(c => c.unlockLevel > score);
+            if (nextLocked) {
+                const prevMilestone = CHARACTERS
+                    .filter(c => c.unlockLevel < nextLocked.unlockLevel)
+                    .reduce((max, c) => Math.max(max, c.unlockLevel), 0);
+                const span = Math.max(1, nextLocked.unlockLevel - prevMilestone);
+                const pct = Math.min(100, Math.max(0, ((score - prevMilestone) / span) * 100));
+                hudNextLvl.textContent = `${score}/${nextLocked.unlockLevel}`;
+                hudLvlBar.style.width = `${pct}%`;
+            } else {
+                hudNextLvl.textContent = `MAX`;
+                hudLvlBar.style.width = `100%`;
+            }
+
+            // Render heart icons
+            hudHearts.innerHTML = '';
+            for (let i = 0; i < maxLives; i++) {
+                const heart = document.createElement('i');
+                if (i < lives) {
+                    heart.className = 'fa-solid fa-heart text-rose-500 text-sm sm:text-base drop-shadow';
+                } else {
+                    heart.className = 'fa-regular fa-heart text-slate-500 text-sm sm:text-base';
+                }
+                hudHearts.appendChild(heart);
+            }
+
+            // Render active power-up & invincibility pills
+            let pillsHTML = '';
+            if (invincibilityTimer > 0) {
+                pillsHTML += `<span class="text-[10px] font-bold bg-amber-400/95 text-slate-950 px-2 py-0.5 rounded-full shadow flex items-center gap-1 animate-pulse"><i class="fa-solid fa-star"></i> INVINCIBLE ${Math.ceil(invincibilityTimer)}s</span>`;
+            }
+            if (hasShield) {
+                pillsHTML += `<span class="text-[10px] font-bold bg-sky-500/85 text-white px-2 py-0.5 rounded-full shadow flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> SHIELD</span>`;
+            }
+            if (slowMoTimer > 0) {
+                pillsHTML += `<span class="text-[10px] font-bold bg-cyan-500/85 text-slate-950 px-2 py-0.5 rounded-full shadow flex items-center gap-1"><i class="fa-solid fa-snowflake"></i> ${Math.ceil(slowMoTimer)}s</span>`;
+            }
+            hudPowerups.innerHTML = pillsHTML;
+        }
+
+        // ============================================================================
+        // 7. UPDATE & RENDER LOOP
+        // ============================================================================
+        function update(dt) {
+            // Animate clouds & twinkling stars softly in all states except pause
+            if (gameState !== STATE.PAUSED) {
+                clouds.forEach(c => {
+                    c.x -= c.speed * dt;
+                    if (c.x < -90) c.x = canvasW + 90;
+                });
+                stars.forEach(st => {
+                    st.twinkle += dt * 3;
+                });
+            }
+
+            if (gameState === STATE.START) {
+                bird.wingPhase += dt * 8;
+                bird.y = (canvasH - GROUND_HEIGHT) * 0.48 + Math.sin(bird.wingPhase * 0.5) * 10;
+                groundOffset = (groundOffset + 80 * dt) % 48;
+                hillOffsetFar = (hillOffsetFar + 14 * dt) % canvasW;
+                hillOffsetNear = (hillOffsetNear + 30 * dt) % canvasW;
+                return;
+            }
+
+            if (gameState !== STATE.PLAYING) return;
+
+            const { speed, spawnInterval } = getLevelSettings();
+
+            // Decay screen shake
+            if (screenShake > 0) {
+                screenShake = Math.max(0, screenShake - dt * 28);
+            }
+
+            // Invincibility countdown (refresh HUD pill each second)
+            if (invincibilityTimer > 0) {
+                const prevInvSec = Math.ceil(invincibilityTimer);
+                invincibilityTimer = Math.max(0, invincibilityTimer - dt);
+                if (Math.ceil(invincibilityTimer) !== prevInvSec) {
+                    updateHUD();
+                }
+            }
+
+            // Slow-Mo countdown (refresh HUD pill each second)
+            if (slowMoTimer > 0) {
+                const prevSlowSec = Math.ceil(slowMoTimer);
+                slowMoTimer = Math.max(0, slowMoTimer - dt);
+                if (Math.ceil(slowMoTimer) !== prevSlowSec) {
+                    updateHUD();
+                }
+            }
+
+            // Parallax Ground & Hills scroll
+            groundOffset = (groundOffset + speed * dt) % 48;
+            hillOffsetFar = (hillOffsetFar + speed * 0.16 * dt) % canvasW;
+            hillOffsetNear = (hillOffsetNear + speed * 0.34 * dt) % canvasW;
+
+            // Bird gravity & tilt
+            const gravity = slowMoTimer > 0 ? 780 : 960;
+            bird.vy += gravity * dt;
+            bird.y += bird.vy * dt;
+            bird.wingPhase += dt * 14;
+            bird.rotation = Math.max(-0.45, Math.min(1.1, bird.vy / 460));
+
+            // Flight motion trail
+            const activeChar = getSelectedCharacter();
+            trailPoints.push({
+                x: bird.x - 10,
+                y: bird.y,
+                life: 0.28,
+                maxLife: 0.28,
+                color: slowMoTimer > 0 ? '#22d3ee' : (activeChar.lives >= 4 ? '#fbbf24' : activeChar.fallback.color)
+            });
+            for (let i = trailPoints.length - 1; i >= 0; i--) {
+                trailPoints[i].x -= speed * dt;
+                trailPoints[i].life -= dt;
+                if (trailPoints[i].life <= 0) trailPoints.splice(i, 1);
+            }
+
+            // Ceiling & Ground collision
+            const playableH = canvasH - GROUND_HEIGHT;
+            if (bird.y - bird.radius < 0) {
+                bird.y = bird.radius;
+                handleCollision();
+            } else if (bird.y + bird.radius > playableH) {
+                bird.y = playableH - bird.radius;
+                handleCollision();
+            }
+
+            // Pipe spawning
+            pipeSpawnTimer -= dt;
+            if (pipeSpawnTimer <= 0) {
+                spawnPipe();
+                pipeSpawnTimer = spawnInterval;
+            }
+
+            // Move pipes & check collision / scoring
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                const p = pipes[i];
+                p.x -= speed * dt;
+
+                // Gentle vertical oscillation for moving pipes on Level 3+
+                if (p.isMoving) {
+                    p.movePhase += dt * p.moveSpeed;
+                    const minTop = 48;
+                    const maxTop = Math.max(minTop + 10, playableH - p.gap - 48);
+                    p.topHeight = Math.max(minTop, Math.min(maxTop, p.baseTopHeight + Math.sin(p.movePhase) * p.moveAmp));
+                }
+
+                // Score when passing pipe center
+                if (!p.passed && p.x + p.width < bird.x) {
+                    p.passed = true;
+                    score += 1;
+                    sound.playScore();
+                    addFloatingText(bird.x + 10, bird.y - 28, '+1', '#ffffff');
+                    checkLevelProgression();
+                    updateHUD();
+                }
+
+                // AABB / Circle forgiving hitbox check
+                const hitPadding = 4;
+                const bx1 = bird.x - bird.radius + hitPadding;
+                const bx2 = bird.x + bird.radius - hitPadding;
+                const by1 = bird.y - bird.radius + hitPadding;
+                const by2 = bird.y + bird.radius - hitPadding;
+
+                if (bx2 > p.x && bx1 < p.x + p.width) {
+                    if (by1 < p.topHeight || by2 > p.topHeight + p.gap) {
+                        handleCollision();
+                    }
+                }
+
+                // Remove off-screen pipes
+                if (p.x + p.width < -20) {
+                    pipes.splice(i, 1);
+                }
+            }
+
+            // Update & check collectibles (Coins, Shield, Slow-Mo, Extra Heart)
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const item = collectibles[i];
+                item.x -= speed * dt;
+                item.phase += dt * 4.5;
+                const bobY = item.y + Math.sin(item.phase) * 7;
+
+                const dx = bird.x - item.x;
+                const dy = bird.y - bobY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < bird.radius + item.radius + 4) {
+                    if (item.type === 'coin') {
+                        runCoins += 1;
+                        sound.playCoin();
+                        spawnParticles(item.x, bobY, '#fbbf24', 10);
+                        addFloatingText(item.x, bobY - 12, '+1 COIN', '#fde047');
+                    } else if (item.type === 'shield') {
+                        hasShield = true;
+                        sound.playPowerup();
+                        spawnParticles(item.x, bobY, '#38bdf8', 14);
+                        addFloatingText(item.x, bobY - 14, 'SHIELD ON!', '#38bdf8');
+                    } else if (item.type === 'slowmo') {
+                        slowMoTimer = 4.5;
+                        sound.playPowerup();
+                        spawnParticles(item.x, bobY, '#22d3ee', 14);
+                        addFloatingText(item.x, bobY - 14, 'SLOW-MO!', '#67e8f9');
+                    } else if (item.type === 'heart') {
+                        if (lives < maxLives) {
+                            lives += 1;
+                            addFloatingText(item.x, bobY - 14, '+1 HEART!', '#fb7185');
+                        } else {
+                            runCoins += 3;
+                            addFloatingText(item.x, bobY - 14, '+3 BONUS!', '#fde047');
+                        }
+                        sound.playPowerup();
+                        spawnParticles(item.x, bobY, '#f43f5e', 14);
+                    }
+                    updateHUD();
+                    collectibles.splice(i, 1);
+                    continue;
+                }
+
+                if (item.x < -30) {
+                    collectibles.splice(i, 1);
+                }
+            }
+
+            // Update floating text popups
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) particles.splice(i, 1);
+            }
+        }
+
+        function drawParallaxHills(yBase, amp, freq, offset, color, playableH) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, playableH);
+            for (let x = 0; x <= canvasW + 20; x += 20) {
+                const worldX = x + offset;
+                const y = yBase + Math.sin(worldX * freq) * amp + Math.cos(worldX * freq * 0.55) * (amp * 0.5);
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(canvasW, playableH);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function drawCollectible(item) {
+            const bobY = item.y + Math.sin(item.phase) * 7;
+            ctx.save();
+            ctx.translate(item.x, bobY);
+
+            if (item.type === 'coin') {
+                // Spinning golden coin
+                const scaleX = 0.65 + Math.abs(Math.cos(item.phase)) * 0.35;
+                ctx.scale(scaleX, 1);
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#fef08a';
+                ctx.stroke();
+
+                ctx.fillStyle = '#b45309';
+                ctx.font = 'bold 12px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('$', 0, 1);
+            } else {
+                // Glowing Power-Up Orb
+                const colors = {
+                    shield: { bg: '#0284c7', ring: '#7dd3fc', label: 'S' },
+                    slowmo: { bg: '#0891b2', ring: '#67e8f9', label: '❄' },
+                    heart:  { bg: '#e11d48', ring: '#fda4af', label: '♥' }
+                };
+                const cfg = colors[item.type] || colors.shield;
+
+                ctx.shadowColor = cfg.ring;
+                ctx.shadowBlur = 12;
+                ctx.fillStyle = cfg.bg;
+                ctx.beginPath();
+                ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = cfg.ring;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(cfg.label, 0, 1);
+            }
+
+            ctx.restore();
+        }
+
+        function drawPipe(x, y, width, height, isTop, palette) {
+            if (height <= 0) return;
+
+            const capH = 24;
+            const capOverhang = 5;
+
+            // Pipe body gradient for 3D arcade depth
+            const bodyGrad = ctx.createLinearGradient(x, 0, x + width, 0);
+            bodyGrad.addColorStop(0, palette.pipeDark);
+            bodyGrad.addColorStop(0.28, palette.pipe);
+            bodyGrad.addColorStop(0.55, '#ffffff44');
+            bodyGrad.addColorStop(0.7, palette.pipe);
+            bodyGrad.addColorStop(1, palette.pipeDark);
+
+            ctx.fillStyle = bodyGrad;
+            ctx.fillRect(x, y, width, height);
+
+            // Subtle specular highlight stripe
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.fillRect(x + 8, y, 7, height);
+
+            // Pipe body outline
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x, y, width, height);
+
+            // Pipe lip/cap
+            const capY = isTop ? y + height - capH : y;
+            const capX = x - capOverhang;
+            const capW = width + capOverhang * 2;
+
+            ctx.fillStyle = bodyGrad;
+            ctx.fillRect(capX, capY, capW, capH);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.fillRect(capX + 8, capY + 2, 7, capH - 4);
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(capX, capY, capW, capH);
+        }
+
+        function drawCharacter(char) {
+            ctx.save();
+            ctx.translate(bird.x, bird.y);
+            ctx.rotate(bird.rotation);
+
+            const r = bird.radius;
+            const imgRec = loadedImages.get(char.id);
+
+            if (imgRec && imgRec.ready && imgRec.img.naturalWidth > 0) {
+                // Render the character's respected image in place of the bird,
+                // preserving natural aspect ratio and transparent cutout/frame edges
+                const natW = imgRec.img.naturalWidth;
+                const natH = imgRec.img.naturalHeight;
+                const maxDim = r * 2.7; // Generous visual size with fair hitbox
+                let drawW = maxDim;
+                let drawH = maxDim;
+                if (natW > natH) {
+                    drawH = maxDim * (natH / natW);
+                } else {
+                    drawW = maxDim * (natW / natH);
+                }
+
+                // Subtle glow/shadow so the character image stands out clearly against any sky
+                ctx.shadowColor = char.lives >= 4 ? 'rgba(251, 191, 36, 0.55)' : 'rgba(15, 23, 42, 0.45)';
+                ctx.shadowBlur = 10;
+                ctx.drawImage(imgRec.img, -drawW / 2, -drawH / 2, drawW, drawH);
+                ctx.shadowBlur = 0;
+            } else {
+                // Stylized vector bird fallback (only shown if the PNG file isn't found)
+                const fb = char.fallback;
+
+                // Body
+                ctx.fillStyle = fb.color;
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.75)';
+                ctx.stroke();
+
+                // Belly highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                ctx.beginPath();
+                ctx.ellipse(-2, 7, r * 0.55, r * 0.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Flapping wing
+                const wingOffset = Math.sin(bird.wingPhase) * 5;
+                ctx.fillStyle = fb.accent;
+                ctx.beginPath();
+                ctx.ellipse(-6, 2 + wingOffset * 0.5, 11, 7, -0.25 + wingOffset * 0.05, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+                ctx.stroke();
+
+                // Eye
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(8, -6, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = fb.eyeColor || '#0f172a';
+                ctx.beginPath();
+                ctx.arc(10, -6, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Beak
+                ctx.fillStyle = fb.accent;
+                ctx.beginPath();
+                ctx.moveTo(r - 3, -2);
+                ctx.lineTo(r + 10, 3);
+                ctx.lineTo(r - 3, 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function renderFrame() {
+            const paletteIndex = Math.floor(score / WORLD_THEME_STEP) % LEVEL_PALETTES.length;
+            const palette = LEVEL_PALETTES[paletteIndex];
+            const playableH = canvasH - GROUND_HEIGHT;
+
+            ctx.save();
+            // Apply subtle screen shake on hit
+            if (screenShake > 0.2) {
+                const sx = (Math.random() - 0.5) * screenShake;
+                const sy = (Math.random() - 0.5) * screenShake;
+                ctx.translate(sx, sy);
+            }
+
+            // 1. Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, playableH);
+            skyGrad.addColorStop(0, palette.skyTop);
+            skyGrad.addColorStop(1, palette.skyBottom);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(-15, -15, canvasW + 30, playableH + 20);
+
+            // 1b. Twinkling Stars (on twilight / night / aurora levels)
+            if (palette.stars) {
+                stars.forEach(st => {
+                    ctx.globalAlpha = 0.35 + Math.abs(Math.sin(st.twinkle)) * 0.65;
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+            }
+
+            // 1c. Glowing Sun / Moon
+            ctx.save();
+            ctx.fillStyle = palette.celestial;
+            ctx.shadowColor = palette.celestial;
+            ctx.shadowBlur = 28;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.arc(canvasW * 0.8, playableH * 0.18, 28, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Soft Clouds
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+            clouds.forEach(c => {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 24 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 22 * c.scale, c.y - 8 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+                ctx.arc(c.x + 48 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // 2b. Parallax Distant & Near Hills
+            ctx.globalAlpha = 0.45;
+            drawParallaxHills(playableH - 95, 26, 0.011, hillOffsetFar, palette.hillFar, playableH);
+            ctx.globalAlpha = 0.65;
+            drawParallaxHills(playableH - 48, 18, 0.017, hillOffsetNear, palette.hillNear, playableH);
+            ctx.globalAlpha = 1;
+
+            // 3. Pipes
+            pipes.forEach(p => {
+                drawPipe(p.x, 0, p.width, p.topHeight, true, palette);
+                const bottomY = p.topHeight + p.gap;
+                drawPipe(p.x, bottomY, p.width, playableH - bottomY, false, palette);
+            });
+
+            // 3b. Collectibles (Coins & Power-ups)
+            collectibles.forEach(drawCollectible);
+
+            // 4. Ground
+            ctx.fillStyle = palette.ground;
+            ctx.fillRect(-15, playableH, canvasW + 30, GROUND_HEIGHT + 15);
+            // Grass / top stripe
+            ctx.fillStyle = palette.pipe;
+            ctx.fillRect(-15, playableH, canvasW + 30, 12);
+            // Moving diagonal stripes on ground
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+            for (let x = -48; x < canvasW + 48; x += 48) {
+                ctx.beginPath();
+                ctx.moveTo(x - groundOffset, playableH + 12);
+                ctx.lineTo(x + 20 - groundOffset, playableH + 12);
+                ctx.lineTo(x + 4 - groundOffset, canvasH);
+                ctx.lineTo(x - 16 - groundOffset, canvasH);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // 4b. Glowing Flight Trail
+            trailPoints.forEach(tp => {
+                const ratio = Math.max(0, tp.life / tp.maxLife);
+                ctx.globalAlpha = ratio * 0.45;
+                ctx.fillStyle = tp.color;
+                ctx.beginPath();
+                ctx.arc(tp.x, tp.y, Math.max(2, bird.radius * 0.48 * ratio), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 5. Particles
+            particles.forEach(pt => {
+                ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 6. Character Sprite (with blinking & golden aura during invincibility + optional Shield bubble)
+            const isBlinkingOff = invincibilityTimer > 0 && Math.floor(invincibilityTimer * 12) % 2 === 0;
+            if (!isBlinkingOff) {
+                drawCharacter(getSelectedCharacter());
+            }
+
+            if (invincibilityTimer > 0) {
+                ctx.save();
+                ctx.translate(bird.x, bird.y);
+                const pulse = 5 + Math.sin(performance.now() * 0.015) * 3;
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.arc(0, 0, bird.radius + pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (hasShield) {
+                ctx.save();
+                ctx.translate(bird.x, bird.y);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, bird.radius + 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 7. Floating Score / Power-Up Popups
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+                ctx.font = 'bold 16px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            // Subtle Slow-Mo Cyan Tint Overlay
+            if (slowMoTimer > 0) {
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+            }
+
+            ctx.restore();
+        }
+
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
+            lastFrameTime = timestamp;
+
+            update(dt);
+            renderFrame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ============================================================================
+        // 8. CHARACTER SELECT UI (Player-Facing, No Upload Controls)
+        // ============================================================================
+        function getCharacterTier(char) {
+            const tier = (char && char.tier) ? char.tier : 'Free';
+            if (tier === 'Mystic') return { label: 'Mystic', cls: 'bg-fuchsia-500/25 text-fuchsia-300 border-fuchsia-400/50' };
+            if (tier === 'Legendary') return { label: 'Legendary', cls: 'bg-amber-500/25 text-amber-300 border-amber-400/50' };
+            if (tier === 'Rare') return { label: 'Rare', cls: 'bg-emerald-500/25 text-emerald-300 border-emerald-400/45' };
+            return { label: 'Free', cls: 'bg-sky-500/25 text-sky-300 border-sky-400/40' };
+        }
+
+        function renderHeartsHTML(count) {
+            return Array.from({ length: count }, () => '<i class="fa-solid fa-heart text-rose-500"></i>').join('');
+        }
+
+        function getAvatarHTML(char, unlocked) {
+            const imgRec = loadedImages.get(char.id);
+
+            // Secret "No Peeking" locked characters (Ritu & Abhi) hide their photo completely
+            if (!unlocked && char.noPeek) {
+                return `<div class="w-full h-full flex flex-col items-center justify-center bg-slate-950 text-fuchsia-300">
+                    <i class="fa-solid fa-user-secret text-2xl"></i>
+                </div>`;
+            }
+
+            // Normal locked characters (Modi & Speed) allow peeking with a subtle lock badge
+            if (!unlocked) {
+                if (imgRec && imgRec.ready) {
+                    return `<div class="relative w-full h-full flex items-center justify-center p-0.5">
+                        <img src="${imgRec.src}" alt="${char.name}" class="w-full h-full object-contain opacity-75 grayscale-[35%]">
+                        <div class="absolute inset-0 flex items-center justify-center bg-slate-950/35">
+                            <i class="fa-solid fa-lock text-base text-amber-300 drop-shadow"></i>
+                        </div>
+                    </div>`;
+                }
+                return `<i class="fa-solid fa-lock text-xl text-slate-400"></i>`;
+            }
+
+            if (imgRec && imgRec.ready) {
+                return `<img src="${imgRec.src}" alt="${char.name}" class="w-full h-full object-contain p-0.5">`;
+            }
+            return `<i class="fa-solid ${char.fallback.icon} text-2xl" style="color:${char.fallback.color}"></i>`;
+        }
+
+        function updateStartScreenUI() {
+            const char = getSelectedCharacter();
+            const tier = getCharacterTier(char);
+            document.getElementById('start-char-name').textContent = char.name;
+            document.getElementById('start-char-hearts').innerHTML = renderHeartsHTML(char.lives);
+            document.getElementById('start-best-score').textContent = saveData.bestScore;
+            document.getElementById('start-best-lvl').textContent = saveData.highestCompletedLevel;
+            document.getElementById('start-total-coins').textContent = saveData.totalCoins || 0;
+
+            const tierEl = document.getElementById('start-char-tier');
+            tierEl.textContent = tier.label;
+            tierEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded-full border ${tier.cls}`;
+
+            const preview = document.getElementById('start-char-preview');
+            const imgRec = loadedImages.get(char.id);
+            if (imgRec && imgRec.ready) {
+                preview.innerHTML = `<img src="${imgRec.src}" alt="${char.name}" class="w-full h-full object-contain p-1">`;
+            } else {
+                preview.innerHTML = `<i class="fa-solid ${char.fallback.icon} text-4xl" style="color:${char.fallback.color}"></i>`;
+            }
+        }
+
+        function renderCharacterModal() {
+            const rosterGrid = document.getElementById('grid-roster-chars');
+            const selectedId = getSelectedCharacter().id;
+            const unlockedCount = CHARACTERS.filter(isCharacterUnlocked).length;
+            document.getElementById('char-unlock-summary').textContent =
+                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked • Hit Levels 100, 200, 300 & 400!`;
+
+            const filtered = CHARACTERS.filter(char => {
+                const unlocked = isCharacterUnlocked(char);
+                if (activeCharFilter === 'unlocked') return unlocked;
+                if (activeCharFilter === 'locked') return !unlocked;
+                return true;
+            });
+
+            rosterGrid.innerHTML = '';
+            if (filtered.length === 0) {
+                rosterGrid.innerHTML = `<div class="col-span-full text-center text-sm text-slate-400 py-8">No flyers in this category yet!</div>`;
+                return;
+            }
+
+            filtered.forEach(char => {
+                const unlocked = isCharacterUnlocked(char);
+                const isSecretLocked = !unlocked && char.noPeek;
+                const isSelected = char.id === selectedId;
+                const tier = getCharacterTier(char);
+                const displayName = isSecretLocked ? '??? (No Peeking!)' : char.name;
+
+                const card = document.createElement('div');
+                card.className = `rounded-2xl p-3.5 border transition-all flex flex-col gap-3 ${
+                    isSelected
+                        ? 'bg-gradient-to-br from-amber-500/25 to-slate-900/90 border-amber-400 shadow-lg'
+                        : unlocked
+                            ? 'bg-slate-900/85 border-white/15 hover:border-white/35'
+                            : isSecretLocked
+                                ? 'bg-slate-950/85 border-fuchsia-500/30 opacity-90'
+                                : 'bg-slate-900/55 border-white/10 opacity-85'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-14 h-14 rounded-full flex items-center justify-center shrink-0 overflow-hidden border-2 ${unlocked ? 'border-white/35' : isSecretLocked ? 'border-fuchsia-400/50' : 'border-slate-600'}" style="background:${unlocked ? char.fallback.color + '22' : '#1e293b'}">
+                            ${getAvatarHTML(char, unlocked)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-arcade text-base text-white truncate">${displayName}</span>
+                            </div>
+                            <div class="flex items-center gap-1 text-xs mt-0.5">${renderHeartsHTML(char.lives)}</div>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded-md border ${tier.cls}">${tier.label}</span>
+                                <span class="text-[11px] text-slate-400">${char.lives} Lives</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-1.5 shrink-0">
+                            <button class="btn-preview-sound btn-glass w-8 h-8 rounded-lg flex items-center justify-center ${isSecretLocked ? 'text-slate-500' : 'text-sky-300'}" title="${isSecretLocked ? 'No Peeking!' : 'Preview Flap Sound'}">
+                                <i class="fa-solid ${isSecretLocked ? 'fa-eye-slash' : 'fa-volume-high'} text-xs"></i>
+                            </button>
+                            <button class="btn-preview-hit btn-glass w-8 h-8 rounded-lg flex items-center justify-center ${isSecretLocked ? 'text-slate-500' : 'text-rose-400'}" title="${isSecretLocked ? 'No Peeking!' : 'Preview Meme Hit Sound'}">
+                                <i class="fa-solid ${isSecretLocked ? 'fa-lock' : 'fa-burst'} text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                        ${
+                            unlocked
+                                ? `<button class="btn-select-char btn-arcade w-full py-1.5 text-xs ${
+                                      isSelected ? 'btn-primary' : 'btn-secondary'
+                                  }">
+                                      ${isSelected ? '<i class="fa-solid fa-check mr-1"></i> Selected' : 'Select'}
+                                  </button>`
+                                : `<div class="w-full text-center text-[11px] font-semibold ${isSecretLocked ? 'text-fuchsia-300 border-fuchsia-400/30' : 'text-amber-300/90 border-amber-400/25'} bg-slate-950/60 py-1.5 px-2 rounded-xl border">
+                                      <i class="fa-solid ${isSecretLocked ? 'fa-eye-slash' : 'fa-lock'} mr-1"></i> ${isSecretLocked ? `Hit Level ${char.unlockLevel} to Reveal` : `Hit Level ${char.unlockLevel} to Unlock`}
+                                  </div>`
+                        }
+                    </div>
+                `;
+
+                // Flap sound preview button (blocked for No Peeking locked characters)
+                card.querySelector('.btn-preview-sound').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (isSecretLocked) {
+                        showToast(`No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                        return;
+                    }
+                    sound.init();
+                    sound.playFlap(char);
+                });
+
+                // Meme damage sound preview button (blocked for No Peeking locked characters)
+                card.querySelector('.btn-preview-hit').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (isSecretLocked) {
+                        showToast(`No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                        return;
+                    }
+                    sound.init();
+                    sound.playCharacterHit(char);
+                });
+
+                // Select button for unlocked characters
+                const selectBtn = card.querySelector('.btn-select-char');
+                if (selectBtn) {
+                    selectBtn.addEventListener('click', () => {
+                        saveData.selectedCharId = char.id;
+                        persistSaveData();
+                        sound.init();
+                        sound.playFlap(char);
+                        updateStartScreenUI();
+                        renderCharacterModal();
+                    });
+                }
+
+                rosterGrid.appendChild(card);
+            });
+        }
+
+        // ============================================================================
+        // 9. INPUT LISTENERS (Mobile Touch + Desktop Keyboard/Mouse + UI Buttons)
+        // ============================================================================
+        function handlePrimaryInput(e) {
+            if (gameState === STATE.PLAYING) {
+                if (e && e.cancelable) e.preventDefault();
+                flap();
+            }
+        }
+
+        // Touch & Mouse on Canvas
+        canvas.addEventListener('touchstart', handlePrimaryInput, { passive: false });
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) handlePrimaryInput(e);
+        });
+
+        // Keyboard controls (Space / ArrowUp to flap, P / Escape to pause)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'ArrowUp') {
+                if (gameState === STATE.PLAYING) {
+                    e.preventDefault();
+                    flap();
+                } else if (gameState === STATE.START && modalChars.classList.contains('hidden')) {
+                    e.preventDefault();
+                    startGame();
+                }
+            } else if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
+                    togglePause();
+                }
+            }
+        });
+
+        // UI Buttons
+        document.getElementById('btn-play').addEventListener('click', startGame);
+        document.getElementById('btn-retry').addEventListener('click', startGame);
+        document.getElementById('btn-pause').addEventListener('click', togglePause);
+        document.getElementById('btn-resume').addEventListener('click', togglePause);
+        document.getElementById('btn-restart-pause').addEventListener('click', () => {
+            document.getElementById('icon-pause').className = 'fa-solid fa-pause';
+            startGame();
+        });
+        document.getElementById('btn-menu-pause').addEventListener('click', () => {
+            gameState = STATE.START;
+            document.getElementById('icon-pause').className = 'fa-solid fa-pause';
+            screenPause.classList.add('hidden');
+            hudOverlay.classList.add('hidden');
+            screenStart.classList.remove('hidden');
+            updateStartScreenUI();
+        });
+
+        // Mute toggle
+        document.getElementById('btn-mute').addEventListener('click', () => {
+            const nextMuted = !sound.muted;
+            sound.setMuted(nextMuted);
+            const icon = document.getElementById('icon-mute');
+            icon.className = nextMuted
+                ? 'fa-solid fa-volume-xmark text-rose-400'
+                : 'fa-solid fa-volume-high text-emerald-400';
+            showToast(nextMuted ? 'Sound Muted' : 'Sound On');
+        });
+
+        // Character Modal Open/Close
+        function openCharModal() {
+            if (gameState === STATE.PLAYING) {
+                togglePause();
+            }
+            renderCharacterModal();
+            modalChars.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-chars').addEventListener('click', openCharModal);
+        document.getElementById('btn-open-chars-top').addEventListener('click', openCharModal);
+        document.getElementById('btn-go-chars').addEventListener('click', openCharModal);
+        document.getElementById('btn-close-chars').addEventListener('click', () => {
+            modalChars.classList.add('hidden');
+        });
+
+        // Character Modal Filter Tabs
+        document.querySelectorAll('.tab-pill').forEach(tab => {
+            tab.addEventListener('click', () => {
+                activeCharFilter = tab.dataset.filter || 'all';
+                document.querySelectorAll('.tab-pill').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                renderCharacterModal();
+            });
+        });
+
+        // Resize handling
+        window.addEventListener('resize', resizeCanvas);
+
+        // ============================================================================
+        // 10. INITIALIZATION ON WINDOW LOAD
+        // ============================================================================
+        window.onload = function () {
+            loadSaveData();
+            preloadRosterAssets();
+            updateStartScreenUI();
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
