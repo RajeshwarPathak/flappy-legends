@@ -49,7 +49,8 @@
     <text x="72" y="310" fill="#ffffff" font-size="78" font-weight="900" letter-spacing="-2">FLAPPY</text>
     <text x="72" y="397" fill="#fbbf24" font-size="86" font-weight="900" letter-spacing="-2">LEGENDS</text>
     <text x="78" y="456" fill="#e0f2fe" font-size="25" font-weight="500">Pick your flyer. Dodge the pipes. Beat your best.</text>
-    <rect x="76" y="508" width="375" height="58" rx="29" fill="#0f172a" fill-opacity="0.66" stroke="#7dd3fc" stroke-opacity="0.65" stroke-width="2"/>
-    <text x="104" y="545" fill="#bae6fd" font-size="20" font-weight="700">rajeshwarpathak.github.io/flappy-legends</text>
+    <rect x="76" y="492" width="565" height="104" rx="26" fill="#0f172a" fill-opacity="0.66" stroke="#7dd3fc" stroke-opacity="0.65" stroke-width="2"/>
+    <text x="104" y="534" fill="#bae6fd" font-size="20" font-weight="700">rajeshwarpathak.github.io/flappy-legends</text>
+    <text x="104" y="570" fill="#fbcfe8" font-size="18" font-weight="600">Questions or updates? DM @raj_pathak._ on Instagram</text>
   </g>
 </svg>
