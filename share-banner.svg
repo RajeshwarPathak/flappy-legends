@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
+  <title id="title">Flappy Legends</title>
+  <desc id="description">Choose your flyer, dodge the pipes, and chase a new high score.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="0.55" stop-color="#164e63"/>
+      <stop offset="1" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="pipe" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#15803d"/>
+      <stop offset="0.5" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#166534"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#020617" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <circle cx="850" cy="190" r="152" fill="#fbbf24" opacity="0.12"/>
+  <circle cx="850" cy="190" r="108" fill="url(#sun)" opacity="0.9"/>
+  <path d="M0 438 Q185 360 365 435 T735 420 T1200 390 V630 H0Z" fill="#0f766e" opacity="0.65"/>
+  <path d="M0 500 Q210 425 420 500 T840 475 T1200 455 V630 H0Z" fill="#064e3b" opacity="0.9"/>
+  <g fill="#e0f2fe" opacity="0.78">
+    <circle cx="92" cy="104" r="4"/><circle cx="250" cy="175" r="3"/>
+    <circle cx="469" cy="80" r="4"/><circle cx="1040" cy="83" r="3"/>
+    <circle cx="1115" cy="283" r="4"/><circle cx="548" cy="252" r="3"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="884" y="302" width="92" height="188" rx="18" fill="url(#pipe)" stroke="#bbf7d0" stroke-width="8"/>
+    <rect x="868" y="292" width="124" height="42" rx="12" fill="#22c55e" stroke="#bbf7d0" stroke-width="8"/>
+    <rect x="1050" y="126" width="92" height="140" rx="18" fill="url(#pipe)" stroke="#bbf7d0" stroke-width="8"/>
+    <rect x="1034" y="248" width="124" height="42" rx="12" fill="#22c55e" stroke="#bbf7d0" stroke-width="8"/>
+  </g>
+  <g transform="translate(735 334) rotate(-8)" filter="url(#shadow)">
+    <ellipse cx="0" cy="0" rx="76" ry="62" fill="#fbbf24" stroke="#fff7ed" stroke-width="8"/>
+    <ellipse cx="-18" cy="18" rx="36" ry="20" fill="#f59e0b"/>
+    <circle cx="28" cy="-20" r="22" fill="#fff"/>
+    <circle cx="35" cy="-20" r="9" fill="#0f172a"/>
+    <path d="M69 -1 L115 12 L70 25Z" fill="#f97316" stroke="#fff7ed" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-65 -6 Q-130 -42 -122 16 Q-91 35 -57 19Z" fill="#fcd34d" stroke="#fff7ed" stroke-width="6"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="78" y="208" fill="#bae6fd" font-size="24" font-weight="700" letter-spacing="7">A FREE BROWSER GAME</text>
+    <text x="72" y="310" fill="#ffffff" font-size="78" font-weight="900" letter-spacing="-2">FLAPPY</text>
+    <text x="72" y="397" fill="#fbbf24" font-size="86" font-weight="900" letter-spacing="-2">LEGENDS</text>
+    <text x="78" y="456" fill="#e0f2fe" font-size="25" font-weight="500">Pick your flyer. Dodge the pipes. Beat your best.</text>
+    <rect x="76" y="508" width="375" height="58" rx="29" fill="#0f172a" fill-opacity="0.66" stroke="#7dd3fc" stroke-opacity="0.65" stroke-width="2"/>
+    <text x="104" y="545" fill="#bae6fd" font-size="20" font-weight="700">rajeshwarpathak.github.io/flappy-legends</text>
+  </g>
+</svg>

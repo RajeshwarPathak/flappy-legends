@@ -4,6 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Flappy Legends - Custom Character Arcade</title>
+    <meta name="description" content="Take a flight in Flappy Legends: choose your flyer, dodge the pipes, and chase a new high score.">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="canonical" href="https://rajeshwarpathak.github.io/flappy-legends/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Flappy Legends">
+    <meta property="og:description" content="Choose your flyer, dodge the pipes, and chase a new high score. Play free in your browser!">
+    <meta property="og:url" content="https://rajeshwarpathak.github.io/flappy-legends/">
+    <meta property="og:image" content="https://rajeshwarpathak.github.io/flappy-legends/share-banner.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Flappy Legends - dodge the pipes and chase a new high score">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Flappy Legends">
+    <meta name="twitter:description" content="Choose your flyer, dodge the pipes, and chase a new high score. Play free in your browser!">
+    <meta name="twitter:image" content="https://rajeshwarpathak.github.io/flappy-legends/share-banner.png">
     <!-- Tailwind CSS for responsive layout & UI -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Fredoka for playful arcade headings & Inter for crisp UI -->
@@ -337,6 +352,21 @@
                     <button id="btn-chars" class="btn-arcade btn-secondary py-3 text-base w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-users"></i> Select Character
                     </button>
+                </div>
+
+                <div class="mt-3 flex items-center justify-between gap-2 w-full max-w-xs rounded-xl border border-white/15 bg-slate-950/65 px-3 py-2 shadow-lg">
+                    <div class="min-w-0 text-left">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Share the fun</p>
+                        <a href="https://rajeshwarpathak.github.io/flappy-legends/" class="block truncate text-[11px] text-sky-200 underline underline-offset-2">rajeshwarpathak.github.io/flappy-legends</a>
+                    </div>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                        <button id="btn-share-game" type="button" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-sm" aria-label="Share Flappy Legends" title="Share Flappy Legends">
+                            <i class="fa-solid fa-share-nodes text-amber-300"></i>
+                        </button>
+                        <button id="btn-copy-game-link" type="button" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-sm" aria-label="Copy game link" title="Copy game link">
+                            <i class="fa-solid fa-link text-sky-300"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -1163,6 +1193,36 @@
                 toastBox.classList.remove('opacity-100', 'translate-y-0');
                 toastBox.classList.add('opacity-0', 'translate-y-2');
             }, 2600);
+        }
+
+        const GAME_SHARE_URL = 'https://rajeshwarpathak.github.io/flappy-legends/';
+
+        async function copyGameLink() {
+            try {
+                await navigator.clipboard.writeText(GAME_SHARE_URL);
+                showToast('Game link copied!');
+            } catch (error) {
+                window.prompt('Copy this game link to share it:', GAME_SHARE_URL);
+            }
+        }
+
+        async function shareGame() {
+            if (!navigator.share) {
+                await copyGameLink();
+                return;
+            }
+
+            try {
+                await navigator.share({
+                    title: 'Flappy Legends',
+                    text: 'Take a flight in Flappy Legends!',
+                    url: GAME_SHARE_URL
+                });
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    await copyGameLink();
+                }
+            }
         }
 
         // ============================================================================
@@ -2391,6 +2451,8 @@
 
         // UI Buttons
         document.getElementById('btn-play').addEventListener('click', startGame);
+        document.getElementById('btn-share-game').addEventListener('click', shareGame);
+        document.getElementById('btn-copy-game-link').addEventListener('click', copyGameLink);
         document.getElementById('btn-retry').addEventListener('click', startGame);
         document.getElementById('btn-pause').addEventListener('click', togglePause);
         document.getElementById('btn-resume').addEventListener('click', togglePause);
