@@ -451,7 +451,7 @@
                         <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
                             <i class="fa-solid fa-dove text-amber-400"></i> Choose Your Flyer
                         </h2>
-                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Hit Level 100, 200, 300 &amp; 400 to unlock Rare, Legendary &amp; Mystic flyers!</p>
+                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Reach Level 10 or try the Abhi Mystery Box!</p>
                     </div>
                     <button id="btn-close-chars" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base">
                         <i class="fa-solid fa-xmark"></i>
@@ -465,8 +465,23 @@
                     <button class="tab-pill px-3 py-1 rounded-xl text-xs bg-slate-800/80 text-slate-300" data-filter="locked">Locked</button>
                 </div>
 
-                <!-- Scrollable Character Grid -->
+                <!-- Scrollable Character Collection -->
                 <div class="flex-1 overflow-y-auto custom-scroll py-3 pr-1">
+                    <div id="abhi-mystery-box" class="mb-3 rounded-2xl border border-fuchsia-400/35 bg-gradient-to-r from-fuchsia-950/80 to-slate-900/90 p-3.5 shadow-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-fuchsia-300/30 bg-fuchsia-500/15 text-2xl text-fuchsia-300">
+                                <i class="fa-solid fa-box-open"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-arcade text-base font-bold text-fuchsia-200">Abhi Mystery Box</h3>
+                                <p class="text-[11px] text-slate-300">10 coins per try · 3% chance to unlock permanently</p>
+                            </div>
+                            <button id="btn-open-mystery-box" type="button" class="btn-arcade btn-primary shrink-0 px-3 py-2 text-xs">
+                                <i class="fa-solid fa-coins mr-1"></i> Open
+                            </button>
+                        </div>
+                        <p id="mystery-box-balance" class="mt-2 text-right text-[10px] text-slate-400"></p>
+                    </div>
                     <div id="grid-roster-chars" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <!-- Character cards injected dynamically from CHARACTER_ROSTER -->
                     </div>
@@ -486,7 +501,8 @@
          * - hitSound:    Path to character's meme damage sound in sounds/ (plays when taking a hit).
          * - lastSound:   Path to character's final-life / game-over sound in sounds/.
          * - lives:       Number of hearts (3 for Free; 4, 5, or 6 for Rare / Legendary / Mystic).
-         * - unlockLevel: Level required to unlock (0 = Free, 100, 200, 300, 400).
+         * - unlockLevel: Level required to unlock (0 = Free).
+         * - unlockMethod: Optional 'mystery' coin-box unlock.
          * - tier:        'Free' | 'Rare' | 'Legendary' | 'Mystic'
          * - noPeek:      If true, hides photo, name, and sound preview until unlocked!
          */
@@ -505,35 +521,35 @@
                 fallback: { color: '#38bdf8', accent: '#0284c7', eyeColor: '#0f172a', icon: 'fa-feather', synth: 'chirp', memeHit: 'oof' }
             },
 
-            // --- RARE CHARACTER (Unlocks at Level 100) ---
+            // --- FREE CHARACTER ---
             {
                 photo: 'images/modi.png',
                 sound: 'sounds/modi_flap.mp3',
                 hitSound: 'sounds/modi_hit.mp3',
                 lastSound: 'sounds/modi_last.mp3',
                 lives: 4,
-                unlockLevel: 100,
+                unlockLevel: 0,
                 tier: 'Rare',
                 noPeek: false,
                 hitPopup: 'VINE BOOM!',
                 fallback: { color: '#fb923c', accent: '#f97316', eyeColor: '#ffffff', icon: 'fa-crown', synth: 'chime', memeHit: 'vine_boom' }
             },
 
-            // --- SECRET LEGENDARY CHARACTER (Unlocks at Level 200 — NO PEEKING!) ---
+            // --- SECRET LEGENDARY CHARACTER (Unlocks at Level 10 — NO PEEKING!) ---
             {
                 photo: 'images/ritu.png',
                 sound: 'sounds/ritu_flap.mp3',
                 hitSound: 'sounds/ritu_hit.mp3',
                 lastSound: 'sounds/ritu_last.mp3',
                 lives: 5,
-                unlockLevel: 200,
+                unlockLevel: 10,
                 tier: 'Legendary',
                 noPeek: true,
                 hitPopup: 'BRUH!',
                 fallback: { color: '#facc15', accent: '#ca8a04', eyeColor: '#0f172a', icon: 'fa-star', synth: 'whoosh', memeHit: 'bruh' }
             },
 
-            // --- LEGENDARY CHARACTER (Unlocks at Level 300) ---
+            // --- FREE LEGENDARY CHARACTER ---
             {
                 name: 'Speed',
                 photo: 'images/spped.png',
@@ -541,21 +557,22 @@
                 hitSound: 'sounds/speed_hit.mp3',
                 lastSound: 'sounds/speed_last.mp3',
                 lives: 5,
-                unlockLevel: 300,
+                unlockLevel: 0,
                 tier: 'Legendary',
                 noPeek: false,
                 hitPopup: 'WOOF! SIUU!',
                 fallback: { color: '#f43f5e', accent: '#be123c', eyeColor: '#ffffff', icon: 'fa-bolt', synth: 'roar', memeHit: 'bark' }
             },
 
-            // --- SECRET MYSTIC CHARACTER (Unlocks at Level 400 — NO PEEKING!) ---
+            // --- SECRET MYSTIC CHARACTER (3% chance from a 10-coin mystery box) ---
             {
                 photo: 'images/abhi.png',
                 sound: 'sounds/abhi_flap.mp3',
                 hitSound: 'sounds/abhi_hit.mp3',
                 lastSound: 'sounds/abhi_last.mp3',
                 lives: 6,
-                unlockLevel: 400,
+                unlockLevel: 0,
+                unlockMethod: 'mystery',
                 tier: 'Mystic',
                 noPeek: true,
                 hitPopup: 'EMOTIONAL DAMAGE!',
@@ -586,6 +603,7 @@
             lastSound: entry.lastSound || '',
             lives: entry.lives || 3,
             unlockLevel: entry.unlockLevel || 0,
+            unlockMethod: entry.unlockMethod || 'level',
             tier: entry.tier || 'Free',
             noPeek: Boolean(entry.noPeek),
             hitPopup: entry.hitPopup || 'OUCH!',
@@ -1131,6 +1149,7 @@
             bestScore: 0,
             highestCompletedLevel: 0,
             totalCoins: 0,
+            unlockedCharacterIds: [],
             selectedCharId: CHARACTERS[0]?.id || ''
         };
 
@@ -1155,6 +1174,9 @@
         }
 
         function isCharacterUnlocked(char) {
+            if (char.unlockMethod === 'mystery') {
+                return Array.isArray(saveData.unlockedCharacterIds) && saveData.unlockedCharacterIds.includes(char.id);
+            }
             return saveData.highestCompletedLevel >= char.unlockLevel;
         }
 
@@ -1285,7 +1307,7 @@
         let pipesSpawnedCount = 0;
         let lastFrameTime = 0;
 
-        // Every pipe passed advances your Level by 1 (so hitting 100, 200, 300, 400 unlocks characters!)
+        // Every pipe passed advances your level by 1.
         const PIPES_PER_LEVEL = 1;
         const WORLD_THEME_STEP = 10;
         const GROUND_HEIGHT = 64;
@@ -1540,7 +1562,7 @@
 
                 let unlockedNames = [];
 
-                // Check & save newly completed level + character unlocks (100, 200, 300, 400)
+                // Check & save newly completed level and level-based character unlocks.
                 if (completedLevels > saveData.highestCompletedLevel) {
                     const prevHighest = saveData.highestCompletedLevel;
                     saveData.highestCompletedLevel = completedLevels;
@@ -1636,7 +1658,7 @@
             hudLevel.textContent = `LVL ${score}`;
             hudCharName.textContent = char.name;
 
-            // Progress bar toward the next locked character milestone (100, 200, 300, 400)
+            // Progress bar toward the next level-based character unlock.
             const nextLocked = CHARACTERS.find(c => c.unlockLevel > score);
             if (nextLocked) {
                 const prevMilestone = CHARACTERS
@@ -2313,7 +2335,15 @@
             const selectedId = getSelectedCharacter().id;
             const unlockedCount = CHARACTERS.filter(isCharacterUnlocked).length;
             document.getElementById('char-unlock-summary').textContent =
-                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked • Hit Levels 100, 200, 300 & 400!`;
+                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked • Reach Level 10 or try the Abhi Mystery Box!`;
+
+            const abhi = CHARACTERS.find(char => char.unlockMethod === 'mystery');
+            const mysteryBox = document.getElementById('abhi-mystery-box');
+            if (abhi && mysteryBox) {
+                mysteryBox.classList.toggle('hidden', isCharacterUnlocked(abhi));
+                document.getElementById('mystery-box-balance').textContent =
+                    `Your coins: ${saveData.totalCoins || 0} · Costs 10 coins`;
+            }
 
             const filtered = CHARACTERS.filter(char => {
                 const unlocked = isCharacterUnlocked(char);
@@ -2379,7 +2409,7 @@
                                       ${isSelected ? '<i class="fa-solid fa-check mr-1"></i> Selected' : 'Select'}
                                   </button>`
                                 : `<div class="w-full text-center text-[11px] font-semibold ${isSecretLocked ? 'text-fuchsia-300 border-fuchsia-400/30' : 'text-amber-300/90 border-amber-400/25'} bg-slate-950/60 py-1.5 px-2 rounded-xl border">
-                                      <i class="fa-solid ${isSecretLocked ? 'fa-eye-slash' : 'fa-lock'} mr-1"></i> ${isSecretLocked ? `Hit Level ${char.unlockLevel} to Reveal` : `Hit Level ${char.unlockLevel} to Unlock`}
+                                      <i class="fa-solid ${char.unlockMethod === 'mystery' ? 'fa-box-open' : isSecretLocked ? 'fa-eye-slash' : 'fa-lock'} mr-1"></i> ${char.unlockMethod === 'mystery' ? '3% chance from 10-coin Mystery Box' : isSecretLocked ? `Hit Level ${char.unlockLevel} to Reveal` : `Hit Level ${char.unlockLevel} to Unlock`}
                                   </div>`
                         }
                     </div>
@@ -2389,7 +2419,9 @@
                 card.querySelector('.btn-preview-sound').addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (isSecretLocked) {
-                        showToast(`No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                        showToast(char.unlockMethod === 'mystery'
+                            ? 'Abhi is hidden in the 10-coin Mystery Box.'
+                            : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
                         return;
                     }
                     sound.init();
@@ -2400,7 +2432,9 @@
                 card.querySelector('.btn-preview-hit').addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (isSecretLocked) {
-                        showToast(`No peeking! Reach Level ${char.unlockLevel} to reveal.`);
+                        showToast(char.unlockMethod === 'mystery'
+                            ? 'Abhi is hidden in the 10-coin Mystery Box.'
+                            : `No peeking! Reach Level ${char.unlockLevel} to reveal.`);
                         return;
                     }
                     sound.init();
@@ -2422,6 +2456,38 @@
 
                 rosterGrid.appendChild(card);
             });
+        }
+
+        function openAbhiMysteryBox() {
+            const abhi = CHARACTERS.find(char => char.unlockMethod === 'mystery');
+            if (!abhi || isCharacterUnlocked(abhi)) {
+                renderCharacterModal();
+                return;
+            }
+
+            const boxCost = 10;
+            if ((saveData.totalCoins || 0) < boxCost) {
+                showToast('You need 10 coins to open a Mystery Box.');
+                return;
+            }
+
+            saveData.totalCoins -= boxCost;
+            if (Math.random() < 0.03) {
+                if (!Array.isArray(saveData.unlockedCharacterIds)) {
+                    saveData.unlockedCharacterIds = [];
+                }
+                saveData.unlockedCharacterIds.push(abhi.id);
+                persistSaveData();
+                updateStartScreenUI();
+                renderCharacterModal();
+                showToast('Lucky! Abhi is permanently unlocked!');
+                return;
+            }
+
+            persistSaveData();
+            updateStartScreenUI();
+            renderCharacterModal();
+            showToast('Not this time! 10 coins spent. Try another box.');
         }
 
         // ============================================================================
@@ -2503,6 +2569,7 @@
         document.getElementById('btn-chars').addEventListener('click', openCharModal);
         document.getElementById('btn-open-chars-top').addEventListener('click', openCharModal);
         document.getElementById('btn-go-chars').addEventListener('click', openCharModal);
+        document.getElementById('btn-open-mystery-box').addEventListener('click', openAbhiMysteryBox);
         document.getElementById('btn-close-chars').addEventListener('click', () => {
             modalChars.classList.add('hidden');
         });
