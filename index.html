@@ -829,7 +829,7 @@
 
         function preloadGameAudio() {
             Object.keys(GAME_AUDIO_FILES).forEach(id => {
-                if (id !== 'modiMusic' && id !== 'modiLoss' && id !== 'kunuFart') {
+                if (id !== 'modiMusic' && id !== 'modiLoss') {
                     loadGameAudio(id);
                 }
             });
@@ -1436,7 +1436,7 @@
         const SAVE_DATA_VERSION = 1;
         const KUNU_SKILL_CHARGE_PRICE = 20;
         const KUNU_SKILL_DURATION = 15;
-        const KUNU_SKILL_SPEED_MULTIPLIER = 1.5;
+        const KUNU_SKILL_SPEED_MULTIPLIER = 1.75;
         const sound = new SoundEngine();
 
         const DEFAULT_SAVE_DATA = {
@@ -1467,17 +1467,10 @@
             const migrated = (Number(source.saveVersion) || 0) < SAVE_DATA_VERSION;
             const normalized = { ...DEFAULT_SAVE_DATA, ...source, saveVersion: SAVE_DATA_VERSION };
 
-            if (migrated) {
-                const kunu = CHARACTERS.find(char => char.photo.toLowerCase().endsWith('/kunu.png'));
-                if (kunu) {
-                    if (!Array.isArray(normalized.unlockedCharacterIds)) {
-                        normalized.unlockedCharacterIds = [];
-                    }
-                    if (!normalized.unlockedCharacterIds.includes(kunu.id)) {
-                        normalized.unlockedCharacterIds.push(kunu.id);
-                    }
-                }
+            if (!Array.isArray(normalized.unlockedCharacterIds)) {
+                normalized.unlockedCharacterIds = [];
             }
+            normalized.kunuSkillCharges = Math.max(0, Math.floor(Number(normalized.kunuSkillCharges) || 0));
 
             return { saveData: normalized, migrated };
         }
@@ -1839,9 +1832,36 @@
             showToast(`${char.name} unlocked!`);
         }
 
+        function getKunuCharacter() {
+            return CHARACTERS.find(char => char.photo.toLowerCase().endsWith('/kunu.png')) || null;
+        }
+
+        function isKunuUnlocked() {
+            const kunu = getKunuCharacter();
+            return Boolean(kunu && isCharacterUnlocked(kunu));
+        }
+
+        function buyKunuSkillCharge() {
+            if (!isKunuUnlocked()) {
+                showToast('Unlock Kunu for 11 coins first!');
+                return;
+            }
+            if ((saveData.totalCoins || 0) < KUNU_SKILL_CHARGE_PRICE) {
+                showToast(`You need ${KUNU_SKILL_CHARGE_PRICE} coins to buy a Fart Boost charge.`);
+                return;
+            }
+            saveData.totalCoins -= KUNU_SKILL_CHARGE_PRICE;
+            saveData.kunuSkillCharges = (saveData.kunuSkillCharges || 0) + 1;
+            persistSaveData();
+            updateStartScreenUI();
+            renderCharacterModal();
+            updateKunuSkillButton();
+            showToast(`Bought 1 Fart Boost charge! (x${saveData.kunuSkillCharges})`);
+        }
+
         function getSelectedCharacter() {
             const found = CHARACTERS.find(c => c.id === saveData.selectedCharId && isCharacterUnlocked(c));
-            return found || CHARACTERS[0];
+            return found || CHARACTERS.find(isCharacterUnlocked) || CHARACTERS[0];
         }
 
         // ============================================================================
@@ -1868,6 +1888,9 @@
         const screenPause = document.getElementById('screen-pause');
         const screenGameOver = document.getElementById('screen-gameover');
         const modalChars = document.getElementById('modal-chars');
+        const btnKunuSkill = document.getElementById('btn-kunu-skill');
+        const kunuSkillLabel = document.getElementById('kunu-skill-label');
+        const kunuSkillChargeCount = document.getElementById('kunu-skill-charge-count');
 
         const toastBox = document.getElementById('toast-box');
         const toastText = document.getElementById('toast-text');
@@ -1935,6 +1958,8 @@
         let lives = 3;
         let maxLives = 3;
         let invincibilityTimer = 0; // seconds remaining (2.0s on hit)
+        let fartBoostTimer = 0;     // seconds remaining for Kunu's Fart Boost skill
+        let fartParticleTimer = 0;  // throttle timer for continuous fart puffs
         let hasShield = false;
         let slowMoTimer = 0;        // seconds remaining for Slow-Mo power-up
         let screenShake = 0;        // intensity of screen shake
@@ -2036,6 +2061,8 @@
             maxLives = char.lives;
             lives = char.lives;
             invincibilityTimer = 0;
+            fartBoostTimer = 0;
+            fartParticleTimer = 0;
             hasShield = false;
             slowMoTimer = 0;
             screenShake = 0;
@@ -2063,6 +2090,7 @@
             hudOverlay.classList.remove('hidden');
 
             updateHUD();
+            updateKunuSkillButton();
             flap(); // Give an immediate upward hop on start
         }
 
@@ -2117,9 +2145,80 @@
             const tierStage = Math.floor((currentLevel - 1) / WORLD_THEME_STEP);
             let speed = Math.min(285, 155 + tierStage * 12);
             if (slowMoTimer > 0) speed *= 0.62; // Slow-Mo feather active!
+            if (fartBoostTimer > 0) speed *= KUNU_SKILL_SPEED_MULTIPLIER; // Fart Boost high speed!
             const gap = Math.max(124, 168 - tierStage * 4);
-            const spawnInterval = Math.max(1.15, 1.75 - tierStage * 0.05);
+            let spawnInterval = Math.max(1.15, 1.75 - tierStage * 0.05);
+            if (fartBoostTimer > 0) spawnInterval /= KUNU_SKILL_SPEED_MULTIPLIER;
             return { speed, gap, spawnInterval };
+        }
+
+        function spawnFartParticles(x, y, count = 8) {
+            const available = Math.max(0, MAX_PARTICLES - particles.length);
+            const particleCount = Math.min(count, available);
+            const fartColors = ['#84cc16', '#a3e635', '#4ade80', '#bef264'];
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: x + (Math.random() - 0.5) * 8,
+                    y: y + (Math.random() - 0.5) * 10,
+                    vx: -110 - Math.random() * 140,
+                    vy: (Math.random() - 0.5) * 90,
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8,
+                    size: 5 + Math.random() * 7,
+                    color: fartColors[i % fartColors.length]
+                });
+            }
+        }
+
+        function updateKunuSkillButton() {
+            const charges = saveData.kunuSkillCharges || 0;
+            const active = fartBoostTimer > 0;
+            const visible = gameState === STATE.PLAYING && (active || charges > 0 || isKunuUnlocked());
+            btnKunuSkill.classList.toggle('hidden', !visible);
+            if (!visible) return;
+
+            kunuSkillChargeCount.textContent = `x${charges}`;
+            if (active) {
+                kunuSkillLabel.textContent = `FARTING ${Math.ceil(fartBoostTimer)}s`;
+                btnKunuSkill.disabled = true;
+                btnKunuSkill.classList.add('animate-pulse', 'opacity-95');
+                btnKunuSkill.classList.remove('opacity-60');
+            } else if (charges > 0) {
+                kunuSkillLabel.textContent = 'FART BOOST';
+                btnKunuSkill.disabled = false;
+                btnKunuSkill.classList.remove('animate-pulse', 'opacity-60', 'opacity-95');
+            } else {
+                kunuSkillLabel.textContent = 'FART BOOST';
+                btnKunuSkill.disabled = false;
+                btnKunuSkill.classList.remove('animate-pulse', 'opacity-95');
+                btnKunuSkill.classList.add('opacity-60');
+            }
+        }
+
+        function activateKunuSkill() {
+            if (gameState !== STATE.PLAYING) return;
+            if (fartBoostTimer > 0) return;
+
+            const charges = saveData.kunuSkillCharges || 0;
+            if (charges <= 0) {
+                showToast('Buy Fart Boost charges in Gear & Skill Shop (20 coins)!');
+                return;
+            }
+
+            sound.init();
+            saveData.kunuSkillCharges = charges - 1;
+            persistSaveData();
+
+            fartBoostTimer = KUNU_SKILL_DURATION;
+            fartParticleTimer = 0;
+            invincibilityTimer = Math.max(invincibilityTimer, KUNU_SKILL_DURATION);
+            screenShake = Math.max(screenShake, 7);
+
+            sound.playGameAudio('kunuFart', 0.95, true);
+            spawnFartParticles(bird.x - 16, bird.y + 6, 22);
+            addFloatingText(bird.x, bird.y - 26, 'FART BOOST! 15s', '#a3e635');
+            updateHUD();
+            updateKunuSkillButton();
         }
 
         function spawnPipe() {
@@ -2272,7 +2371,9 @@
 
         function triggerGameOver() {
             gameState = STATE.GAMEOVER;
+            fartBoostTimer = 0;
             sound.stopLoopingGameAudio();
+            updateKunuSkillButton();
             if (score > saveData.bestScore) {
                 saveData.bestScore = score;
             }
@@ -2311,11 +2412,13 @@
             if (gameState === STATE.PLAYING) {
                 gameState = STATE.PAUSED;
                 sound.pauseLoopingGameAudio();
+                updateKunuSkillButton();
                 screenPause.classList.remove('hidden');
                 document.getElementById('icon-pause').className = 'fa-solid fa-play';
             } else if (gameState === STATE.PAUSED) {
                 gameState = STATE.PLAYING;
                 sound.resumeLoopingGameAudio();
+                updateKunuSkillButton();
                 screenPause.classList.add('hidden');
                 document.getElementById('icon-pause').className = 'fa-solid fa-pause';
                 lastFrameTime = performance.now();
@@ -2358,6 +2461,9 @@
 
             // Render active power-up & invincibility pills
             let pillsHTML = '';
+            if (fartBoostTimer > 0) {
+                pillsHTML += `<span class="text-[10px] font-bold bg-lime-400/95 text-slate-950 px-2 py-0.5 rounded-full shadow flex items-center gap-1 animate-pulse"><i class="fa-solid fa-wind"></i> FART BOOST ${Math.ceil(fartBoostTimer)}s</span>`;
+            }
             if (invincibilityTimer > 0) {
                 pillsHTML += `<span class="text-[10px] font-bold bg-amber-400/95 text-slate-950 px-2 py-0.5 rounded-full shadow flex items-center gap-1 animate-pulse"><i class="fa-solid fa-star"></i> INVINCIBLE ${Math.ceil(invincibilityTimer)}s</span>`;
             }
@@ -2403,6 +2509,21 @@
                 screenShake = Math.max(0, screenShake - dt * 28);
             }
 
+            // Fart Boost countdown & continuous fart puff particles
+            if (fartBoostTimer > 0) {
+                const prevFartSec = Math.ceil(fartBoostTimer);
+                fartBoostTimer = Math.max(0, fartBoostTimer - dt);
+                fartParticleTimer -= dt;
+                if (fartParticleTimer <= 0) {
+                    spawnFartParticles(bird.x - 18, bird.y + 6, 4);
+                    fartParticleTimer = 0.045;
+                }
+                if (Math.ceil(fartBoostTimer) !== prevFartSec) {
+                    updateHUD();
+                    updateKunuSkillButton();
+                }
+            }
+
             // Invincibility countdown (refresh HUD pill each second)
             if (invincibilityTimer > 0) {
                 const prevInvSec = Math.ceil(invincibilityTimer);
@@ -2443,7 +2564,7 @@
                 y: bird.y,
                 life: 0.28,
                 maxLife: 0.28,
-                color: slowMoTimer > 0 ? '#22d3ee' : (activeChar.lives >= 4 ? '#fbbf24' : activeChar.fallback.color)
+                color: fartBoostTimer > 0 ? '#84cc16' : (slowMoTimer > 0 ? '#22d3ee' : (activeChar.lives >= 4 ? '#fbbf24' : activeChar.fallback.color))
             });
             for (let i = trailPoints.length - 1; i >= 0; i--) {
                 trailPoints[i].x -= speed * dt;
@@ -2874,12 +2995,24 @@
             ctx.globalAlpha = 1;
 
             // 6. Character Sprite (with blinking & golden aura during invincibility + optional Shield bubble)
-            const isBlinkingOff = invincibilityTimer > 0 && Math.floor(invincibilityTimer * 12) % 2 === 0;
+            const isBlinkingOff = invincibilityTimer > 0 && fartBoostTimer <= 0 && Math.floor(invincibilityTimer * 12) % 2 === 0;
             if (!isBlinkingOff) {
                 drawCharacter(getSelectedCharacter());
             }
 
-            if (invincibilityTimer > 0) {
+            if (fartBoostTimer > 0) {
+                ctx.save();
+                ctx.translate(bird.x, bird.y);
+                const pulse = 7 + Math.sin(performance.now() * 0.022) * 3;
+                ctx.strokeStyle = 'rgba(132, 204, 22, 0.95)';
+                ctx.fillStyle = 'rgba(163, 230, 53, 0.18)';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, bird.radius + pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            } else if (invincibilityTimer > 0) {
                 ctx.save();
                 ctx.translate(bird.x, bird.y);
                 const pulse = 5 + Math.sin(performance.now() * 0.015) * 3;
@@ -3023,10 +3156,11 @@
             const selectedId = getSelectedCharacter().id;
             const unlockedCount = CHARACTERS.filter(isCharacterUnlocked).length;
             document.getElementById('char-unlock-summary').textContent =
-                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked · Ritu costs 10 coins · Find Abhi in the Mystery Box.`;
+                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked · Kunu costs 11 coins · Ritu costs 10 coins · Find Abhi in the Mystery Box.`;
 
             renderMysteryBox();
             renderDamageSoundShop();
+            renderKunuSkillShop();
 
             const filtered = CHARACTERS.filter(char => {
                 const unlocked = isCharacterUnlocked(char);
@@ -3170,6 +3304,23 @@
                 : `<i class="fa-solid fa-coins mr-1"></i> Spin (${PAID_MYSTERY_SPIN_COST})`;
         }
 
+        function renderKunuSkillShop() {
+            const unlocked = isKunuUnlocked();
+            const charges = saveData.kunuSkillCharges || 0;
+            const buyBtn = document.getElementById('btn-buy-kunu-charge');
+            const desc = document.getElementById('kunu-skill-shop-description');
+            const balance = document.getElementById('kunu-skill-shop-balance');
+
+            desc.textContent = unlocked
+                ? 'Trigger Fart Boost during flight for fart sound, 15s high speed, and invincibility for any selected character.'
+                : 'Unlock Kunu for 11 coins to buy boost charges. Each charge gives 15 seconds of high speed and invincibility.';
+            buyBtn.innerHTML = unlocked
+                ? `<i class="fa-solid fa-coins mr-1"></i> Buy · ${KUNU_SKILL_CHARGE_PRICE} Coins`
+                : 'Unlock Kunu (11 Coins)';
+            buyBtn.classList.toggle('opacity-70', !unlocked);
+            balance.textContent = `Coins: ${saveData.totalCoins || 0} · Charges owned: ${charges}`;
+        }
+
         function renderDamageSoundShop() {
             const shop = document.getElementById('damage-sound-shop');
             const selectedId = getSelectedDamageSound().id;
@@ -3303,6 +3454,9 @@
                     e.preventDefault();
                     startGame();
                 }
+            } else if (e.code === 'KeyF' && gameState === STATE.PLAYING) {
+                e.preventDefault();
+                activateKunuSkill();
             } else if (e.code === 'KeyP' || e.code === 'Escape') {
                 if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
                     togglePause();
@@ -3323,7 +3477,9 @@
         });
         function returnToMainMenu() {
             gameState = STATE.START;
+            fartBoostTimer = 0;
             sound.stopLoopingGameAudio();
+            updateKunuSkillButton();
             document.getElementById('icon-pause').className = 'fa-solid fa-pause';
             screenPause.classList.add('hidden');
             screenGameOver.classList.add('hidden');
@@ -3379,6 +3535,19 @@
         }
 
         document.getElementById('btn-chars').addEventListener('click', openCharModal);
+        document.getElementById('btn-open-gear-shop').addEventListener('click', () => {
+            openCharModal();
+            requestAnimationFrame(() => {
+                document.getElementById('kunu-skill-shop')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+        document.getElementById('btn-buy-kunu-charge').addEventListener('click', buyKunuSkillCharge);
+        btnKunuSkill.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        btnKunuSkill.addEventListener('mousedown', (e) => e.stopPropagation());
+        btnKunuSkill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            activateKunuSkill();
+        });
         document.getElementById('btn-open-chars-top').addEventListener('click', openCharModal);
         document.getElementById('btn-go-chars').addEventListener('click', openCharModal);
         document.getElementById('btn-open-mystery-box').addEventListener('click', openMysteryBox);
