@@ -1436,7 +1436,7 @@
         const SAVE_DATA_VERSION = 1;
         const KUNU_SKILL_CHARGE_PRICE = 20;
         const KUNU_SKILL_DURATION = 15;
-        const KUNU_SKILL_SPEED_MULTIPLIER = 1.75;
+        const KUNU_SKILL_SPEED_MULTIPLIER = 2.5;
         const sound = new SoundEngine();
 
         const DEFAULT_SAVE_DATA = {
@@ -2139,19 +2139,20 @@
             return { speed, gap, spawnInterval };
         }
 
-        function spawnFartParticles(x, y, count = 8) {
+        function spawnFartParticles(x, y, count = 10) {
             const available = Math.max(0, MAX_PARTICLES - particles.length);
             const particleCount = Math.min(count, available);
-            const fartColors = ['#84cc16', '#a3e635', '#4ade80', '#bef264'];
+            const fartColors = ['#22c55e', '#4ade80', '#84cc16', '#a3e635', '#16a34a'];
             for (let i = 0; i < particleCount; i++) {
                 particles.push({
-                    x: x + (Math.random() - 0.5) * 8,
-                    y: y + (Math.random() - 0.5) * 10,
-                    vx: -110 - Math.random() * 140,
-                    vy: (Math.random() - 0.5) * 90,
-                    life: 0.45 + Math.random() * 0.35,
-                    maxLife: 0.8,
-                    size: 5 + Math.random() * 7,
+                    x: x + (Math.random() - 0.5) * 12,
+                    y: y + (Math.random() - 0.5) * 14,
+                    vx: -140 - Math.random() * 180,
+                    vy: (Math.random() - 0.5) * 95,
+                    life: 0.55 + Math.random() * 0.45,
+                    maxLife: 1.0,
+                    size: 8 + Math.random() * 10,
+                    grow: 18 + Math.random() * 16,
                     color: fartColors[i % fartColors.length]
                 });
             }
@@ -2202,8 +2203,8 @@
             screenShake = Math.max(screenShake, 7);
 
             sound.playGameAudio('kunuFart', 0.95, true);
-            spawnFartParticles(bird.x - 16, bird.y + 6, 22);
-            addFloatingText(bird.x, bird.y - 26, 'FART BOOST! 15s', '#a3e635');
+            spawnFartParticles(bird.x - 18, bird.y + 6, 30);
+            addFloatingText(bird.x, bird.y - 26, 'FART BOOST! 15s', '#4ade80');
             updateHUD();
             updateKunuSkillButton();
         }
@@ -2502,8 +2503,8 @@
                 fartBoostTimer = Math.max(0, fartBoostTimer - dt);
                 fartParticleTimer -= dt;
                 if (fartParticleTimer <= 0) {
-                    spawnFartParticles(bird.x - 18, bird.y + 6, 4);
-                    fartParticleTimer = 0.045;
+                    spawnFartParticles(bird.x - 20, bird.y + 6, 5);
+                    fartParticleTimer = 0.035;
                 }
                 if (Math.ceil(fartBoostTimer) !== prevFartSec) {
                     updateHUD();
@@ -2534,12 +2535,25 @@
             hillOffsetFar = (hillOffsetFar + speed * 0.16 * dt) % canvasW;
             hillOffsetNear = (hillOffsetNear + speed * 0.34 * dt) % canvasW;
 
-            // Bird gravity & tilt
-            const gravity = slowMoTimer > 0 ? 780 : 960;
-            bird.vy += gravity * dt;
-            bird.y += bird.vy * dt;
-            bird.wingPhase += dt * 14;
-            bird.rotation = Math.max(-0.45, Math.min(1.1, bird.vy / 460));
+            // Bird movement: smoothly glide in the middle during Fart Boost, otherwise normal gravity & tilt
+            const playableH = canvasH - GROUND_HEIGHT;
+            if (fartBoostTimer > 0) {
+                const midY = playableH * 0.48;
+                const boostX = Math.round(canvasW * 0.35);
+                bird.x += (boostX - bird.x) * Math.min(1, dt * 6);
+                bird.y += (midY - bird.y) * Math.min(1, dt * 8);
+                bird.vy = 0;
+                bird.wingPhase += dt * 24;
+                bird.rotation = 0;
+            } else {
+                const baseX = Math.round(canvasW * 0.28);
+                bird.x += (baseX - bird.x) * Math.min(1, dt * 6);
+                const gravity = slowMoTimer > 0 ? 780 : 960;
+                bird.vy += gravity * dt;
+                bird.y += bird.vy * dt;
+                bird.wingPhase += dt * 14;
+                bird.rotation = Math.max(-0.45, Math.min(1.1, bird.vy / 460));
+            }
 
             // Flight motion trail
             const activeChar = getSelectedCharacter();
@@ -2551,7 +2565,7 @@
                 y: bird.y,
                 life: 0.28,
                 maxLife: 0.28,
-                color: fartBoostTimer > 0 ? '#84cc16' : (slowMoTimer > 0 ? '#22d3ee' : (activeChar.lives >= 4 ? '#fbbf24' : activeChar.fallback.color))
+                color: fartBoostTimer > 0 ? '#4ade80' : (slowMoTimer > 0 ? '#22d3ee' : (activeChar.lives >= 4 ? '#fbbf24' : activeChar.fallback.color))
             });
             for (let i = trailPoints.length - 1; i >= 0; i--) {
                 trailPoints[i].x -= speed * dt;
@@ -2560,7 +2574,6 @@
             }
 
             // Ceiling & Ground collision
-            const playableH = canvasH - GROUND_HEIGHT;
             if (bird.y - bird.radius < 0) {
                 bird.y = bird.radius;
                 handleCollision();
@@ -2680,6 +2693,7 @@
                 const pt = particles[i];
                 pt.x += pt.vx * dt;
                 pt.y += pt.vy * dt;
+                if (pt.grow) pt.size += pt.grow * dt;
                 pt.life -= dt;
                 if (pt.life <= 0) particles.splice(i, 1);
             }
@@ -2981,6 +2995,27 @@
             });
             ctx.globalAlpha = 1;
 
+            // 5b. Green Fart Cloud Plume behind character while Fart Boost is active
+            if (fartBoostTimer > 0) {
+                ctx.save();
+                const t = performance.now() * 0.015;
+                const puffBaseX = bird.x - bird.radius - 6;
+                const puffBaseY = bird.y + 5;
+                const puffs = [
+                    { dx: 0, dy: 0, r: 16 + Math.sin(t) * 3, color: 'rgba(34, 197, 94, 0.72)' },
+                    { dx: -16, dy: -6 + Math.cos(t * 1.3) * 3, r: 20 + Math.cos(t) * 4, color: 'rgba(74, 222, 128, 0.58)' },
+                    { dx: -34, dy: 4 + Math.sin(t * 1.1) * 4, r: 24 + Math.sin(t * 0.9) * 4, color: 'rgba(132, 204, 22, 0.44)' },
+                    { dx: -54, dy: -3 + Math.cos(t * 0.8) * 5, r: 19 + Math.cos(t * 1.4) * 4, color: 'rgba(163, 230, 53, 0.30)' }
+                ];
+                puffs.forEach(pf => {
+                    ctx.fillStyle = pf.color;
+                    ctx.beginPath();
+                    ctx.arc(puffBaseX + pf.dx, puffBaseY + pf.dy, pf.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+
             // 6. Character Sprite (with blinking & golden aura during invincibility + optional Shield bubble)
             const isBlinkingOff = invincibilityTimer > 0 && fartBoostTimer <= 0 && Math.floor(invincibilityTimer * 12) % 2 === 0;
             if (!isBlinkingOff) {
@@ -3045,6 +3080,25 @@
             if (slowMoTimer > 0) {
                 ctx.fillStyle = 'rgba(34, 211, 238, 0.08)';
                 ctx.fillRect(0, 0, canvasW, canvasH);
+            }
+
+            // Green Fart Boost Tint & High-Speed Streaks Overlay
+            if (fartBoostTimer > 0) {
+                ctx.fillStyle = 'rgba(74, 222, 128, 0.11)';
+                ctx.fillRect(0, 0, canvasW, canvasH);
+                ctx.save();
+                ctx.strokeStyle = 'rgba(163, 230, 53, 0.45)';
+                ctx.lineWidth = 2.5;
+                const streakOffset = (performance.now() * 0.9) % canvasW;
+                for (let i = 0; i < 6; i++) {
+                    const sy = ((i + 1) * playableH) / 7;
+                    const sx = canvasW - ((streakOffset + i * 110) % (canvasW + 120));
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy);
+                    ctx.lineTo(sx + 58, sy);
+                    ctx.stroke();
+                }
+                ctx.restore();
             }
 
             ctx.restore();
