@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title description">
-  <title id="title">Flappy Legends</title>
+  <title id="title">ChirandBird</title>
   <desc id="description">Choose your flyer, dodge the pipes, and chase a new high score.</desc>
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
@@ -46,8 +46,8 @@
   </g>
   <g font-family="Arial, Helvetica, sans-serif">
     <text x="78" y="208" fill="#bae6fd" font-size="24" font-weight="700" letter-spacing="7">A FREE BROWSER GAME</text>
-    <text x="72" y="310" fill="#ffffff" font-size="78" font-weight="900" letter-spacing="-2">FLAPPY</text>
-    <text x="72" y="397" fill="#fbbf24" font-size="86" font-weight="900" letter-spacing="-2">LEGENDS</text>
+    <text x="72" y="310" fill="#ffffff" font-size="78" font-weight="900" letter-spacing="-2">CHIRAND</text>
+    <text x="72" y="397" fill="#fbbf24" font-size="86" font-weight="900" letter-spacing="-2">BIRD</text>
     <text x="78" y="456" fill="#e0f2fe" font-size="25" font-weight="500">Pick your flyer. Dodge the pipes. Beat your best.</text>
     <rect x="76" y="492" width="565" height="104" rx="26" fill="#0f172a" fill-opacity="0.66" stroke="#7dd3fc" stroke-opacity="0.65" stroke-width="2"/>
     <text x="104" y="534" fill="#bae6fd" font-size="20" font-weight="700">rajeshwarpathak.github.io/flappy-legends</text>
