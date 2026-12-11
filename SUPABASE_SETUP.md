@@ -6,7 +6,7 @@ Guest play continues to save progress in the current browser. Cloud accounts use
 
 1. Create a Supabase project.
 2. In **SQL Editor**, run [`supabase/schema.sql`](./supabase/schema.sql).
-3. In **Authentication → Providers → Email**, enable email/password sign-in, turn off email confirmation, and set the minimum password length to at least 10. The game uses a reserved `.invalid` address derived from each username; no email address is collected, and confirmation or password-reset emails cannot work.
+3. In **Authentication → Providers → Email**, enable email/password sign-in, turn off email confirmation, and set the minimum password length to at least 10. The game uses a synthetic `@users.chirandbird.app` address derived from each username; no email address is collected, and confirmation or password-reset emails cannot work.
 4. Copy the project URL and its public **publishable** key (or legacy `anon` key) into `url` and `anonKey` in [`supabase-config.js`](./supabase-config.js).
 5. Commit and publish the configuration change. Never put a `service_role` or secret key in this static site.
 

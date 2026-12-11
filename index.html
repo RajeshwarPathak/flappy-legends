@@ -650,8 +650,8 @@
                         <div class="mt-4 grid grid-cols-2 gap-2">
                             <button id="btn-account-sign-in" type="button" class="btn-arcade btn-secondary py-2.5 text-sm">Log In</button>
                             <button id="btn-account-sign-up" type="button" class="btn-arcade btn-primary py-2.5 text-sm">Create Account</button>
-                        </form>
-                    </div>
+                        </div>
+                    </form>
                     <button id="btn-account-sign-out" type="button" class="hidden btn-arcade btn-glass mt-3 w-full py-2.5 text-sm">Log Out</button>
                 </section>
             </div>
@@ -1610,7 +1610,7 @@
         }
 
         function authEmailForUsername(username) {
-            return `${username.toLowerCase()}@accounts.flappylegends.invalid`;
+            return `${username.toLowerCase()}@users.chirandbird.app`;
         }
 
         function setAccountStatus(message) {
@@ -1742,7 +1742,13 @@
                 password: credentials.password
             });
             if (error) {
-                setAccountStatus('Login failed. Check your username and password, then try again.');
+                const msg = error.code === 'email_not_confirmed'
+                    ? 'Email confirmation is still ON in Supabase Auth. Turn OFF Confirm email to log in with username only.'
+                    : error.code === 'invalid_credentials'
+                        ? 'Invalid username or password. If you are new, click Create Account first.'
+                        : (error.message || 'Login failed. Check your username and password, then try again.');
+                setAccountStatus(msg);
+                showToast(msg);
                 console.error('Cloud account login failed:', error);
                 return;
             }
@@ -1767,7 +1773,17 @@
                 options: { data: { username: credentials.username } }
             });
             if (error) {
-                setAccountStatus('Could not create that account. The username may already be taken.');
+                const msg = error.code === 'user_already_exists'
+                    ? 'That username is already taken. Try logging in or pick another username.'
+                    : error.code === 'over_email_send_rate_limit'
+                        ? 'Turn OFF "Confirm email" in Supabase Auth → Providers → Email (confirmation emails hit the rate limit).'
+                        : error.code === 'email_address_invalid'
+                            ? 'Supabase Auth rejected the synthetic email address. Check Auth provider settings.'
+                            : error.code === 'weak_password'
+                                ? 'Password is too weak. Use at least 10 characters with mixed words or symbols.'
+                                : (error.message || 'Could not create that account. Please try again.');
+                setAccountStatus(msg);
+                showToast(msg);
                 console.error('Cloud account creation failed:', error);
                 return;
             }
