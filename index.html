@@ -3,14 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Flappy Legends - Custom Character Arcade</title>
-    <meta name="description" content="Take a flight in Flappy Legends: choose your flyer, dodge the pipes, and chase a new high score.">
+    <title>Flappy Legends - Free Online Flappy Bird Game</title>
+    <meta name="description" content="Play Flappy Legends, a free online arcade flying game. Pick a character, dodge pipes, collect coins, unlock flyers, and beat your high score on mobile or desktop.">
     <meta name="theme-color" content="#0f172a">
     <link rel="canonical" href="https://rajeshwarpathak.github.io/flappy-legends/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Flappy Legends">
     <meta property="og:description" content="Choose your flyer, dodge the pipes, and chase a new high score. Play free in your browser!">
     <meta property="og:url" content="https://rajeshwarpathak.github.io/flappy-legends/">
+    <meta property="og:site_name" content="Flappy Legends">
     <meta property="og:image" content="https://rajeshwarpathak.github.io/flappy-legends/share-banner.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -19,12 +20,28 @@
     <meta name="twitter:title" content="Flappy Legends">
     <meta name="twitter:description" content="Choose your flyer, dodge the pipes, and chase a new high score. Play free in your browser!">
     <meta name="twitter:image" content="https://rajeshwarpathak.github.io/flappy-legends/share-banner.png">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "VideoGame",
+            "name": "Flappy Legends",
+            "url": "https://rajeshwarpathak.github.io/flappy-legends/",
+            "description": "A free browser arcade flying game: pick a character, dodge pipes, collect coins, and beat your high score.",
+            "image": "https://rajeshwarpathak.github.io/flappy-legends/share-banner.png",
+            "genre": ["Arcade", "Casual"],
+            "gamePlatform": ["Web browser", "Mobile browser"],
+            "applicationCategory": "Game",
+            "operatingSystem": "Any"
+        }
+    </script>
     <!-- Tailwind CSS for responsive layout & UI -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Fredoka for playful arcade headings & Inter for crisp UI -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <!-- Font Awesome for crisp game icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="supabase-config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* Base resets & arcade typography */
         * {
@@ -32,6 +49,11 @@
             -webkit-tap-highlight-color: transparent;
             user-select: none;
             -webkit-user-select: none;
+        }
+
+        input {
+            user-select: text;
+            -webkit-user-select: text;
         }
 
         html, body {
@@ -397,6 +419,10 @@
                     <button id="btn-chars" class="btn-arcade btn-secondary py-3 text-base w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-users"></i> Select Character
                     </button>
+                    <button id="btn-open-account" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up text-sky-300"></i>
+                        <span id="account-button-label">Optional Cloud Save / Account</span>
+                    </button>
                 </div>
 
                 <div class="mt-3 flex items-center justify-between gap-2 w-full max-w-xs rounded-xl border border-white/15 bg-slate-950/65 px-3 py-2 shadow-lg">
@@ -435,6 +461,7 @@
                             <i class="fa-solid fa-house"></i> Main Menu
                         </button>
                     </div>
+
                 </div>
             </div>
 
@@ -538,6 +565,46 @@
                         <!-- Character cards injected dynamically from CHARACTER_ROSTER -->
                     </div>
                 </div>
+            </div>
+
+            <!-- OPTIONAL CLOUD ACCOUNT MODAL -->
+            <div id="modal-account" class="hidden absolute inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/90 p-4">
+                <section class="w-full max-w-sm rounded-3xl border border-sky-300/25 bg-slate-900 p-5 shadow-2xl">
+                    <div class="mb-3 flex items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-arcade text-xl text-white">Cloud Save</h2>
+                            <p class="text-xs text-slate-400">Optional account to keep your progress.</p>
+                        </div>
+                        <button id="btn-close-account" type="button" class="btn-arcade btn-glass flex h-9 w-9 items-center justify-center rounded-xl" aria-label="Close account window">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <p id="account-status" class="mb-3 rounded-xl border border-white/10 bg-slate-950/70 p-3 text-xs text-slate-300" role="status"></p>
+                    <p id="account-config-help" class="mb-3 hidden rounded-xl border border-amber-400/30 bg-amber-950/50 p-3 text-xs text-amber-100">
+                        Cloud accounts need the game owner to configure Supabase. Guest play and this device's save still work.
+                    </p>
+                    <form id="account-auth-controls">
+                        <p class="mb-3 text-[11px] leading-relaxed text-slate-300">
+                            Cloud login sends your username and game progress to Supabase. Don't use personal details as your username.
+                        </p>
+                        <label for="account-username" class="mb-1 block text-xs font-semibold text-slate-200">Username</label>
+                        <input id="account-username" name="username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" autocomplete="username" autocapitalize="none" spellcheck="false" class="mb-3 w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-base text-white outline-none focus:border-sky-400" placeholder="3-20 letters, numbers, or _">
+                        <label for="account-password" class="mb-1 block text-xs font-semibold text-slate-200">Password</label>
+                        <input id="account-password" name="password" type="password" minlength="10" autocomplete="current-password" class="w-full rounded-xl border border-white/15 bg-slate-950 px-3 py-2.5 text-base text-white outline-none focus:border-sky-400" placeholder="At least 10 characters">
+                        <p class="mt-2 text-[11px] leading-relaxed text-amber-100/90">
+                            Use a long password or passphrase, not a short PIN. Username-only accounts cannot reset a forgotten password. Never reuse a password from another site.
+                        </p>
+                        <label class="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-300">
+                            <input id="account-cloud-consent" type="checkbox" class="mt-0.5 accent-sky-400">
+                            <span>I understand my username and game progress will be stored with the game's cloud-save provider.</span>
+                        </label>
+                        <div class="mt-4 grid grid-cols-2 gap-2">
+                            <button id="btn-account-sign-in" type="button" class="btn-arcade btn-secondary py-2.5 text-sm">Log In</button>
+                            <button id="btn-account-sign-up" type="button" class="btn-arcade btn-primary py-2.5 text-sm">Create Account</button>
+                        </form>
+                    </div>
+                    <button id="btn-account-sign-out" type="button" class="hidden btn-arcade btn-glass mt-3 w-full py-2.5 text-sm">Log Out</button>
+                </section>
             </div>
         </div>
     </div>
@@ -1278,7 +1345,7 @@
         const STORAGE_KEY = 'flappy_legends_roster_v2';
         const sound = new SoundEngine();
 
-        let saveData = {
+        const DEFAULT_SAVE_DATA = {
             bestScore: 0,
             highestCompletedLevel: 0,
             totalCoins: 0,
@@ -1289,24 +1356,293 @@
             mysteryBoxFreeSpinsUsed: 0,
             selectedCharId: CHARACTERS[0]?.id || ''
         };
+        let saveData = { ...DEFAULT_SAVE_DATA };
+        let activeSaveStorageKey = STORAGE_KEY;
+        let supabaseClient = null;
+        let cloudUser = null;
+        let cloudSaveTimer = null;
+        let cloudSaveQueue = Promise.resolve();
+        let cloudAccountReady = false;
 
         function loadSaveData() {
+            saveData = { ...DEFAULT_SAVE_DATA };
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(activeSaveStorageKey);
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    saveData = { ...saveData, ...parsed };
+                    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        saveData = { ...DEFAULT_SAVE_DATA, ...parsed };
+                    }
                 }
             } catch (e) {
                 console.warn('Could not load save data:', e);
             }
         }
 
-        function persistSaveData() {
+        function writeLocalSaveData() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+                localStorage.setItem(activeSaveStorageKey, JSON.stringify(saveData));
             } catch (e) {
-                // Ignore storage errors gracefully
+                console.warn('Could not save local game progress:', e);
+            }
+        }
+
+        function persistSaveData() {
+            writeLocalSaveData();
+            queueCloudSave();
+        }
+
+        function enqueueCloudSave(userId, snapshot) {
+            const operation = cloudSaveQueue.then(async () => {
+                if (!cloudUser || cloudUser.id !== userId) return;
+                const { error } = await supabaseClient
+                    .from('player_saves')
+                    .upsert({ user_id: userId, save_data: snapshot }, { onConflict: 'user_id' });
+                if (error) throw error;
+                if (cloudUser && cloudUser.id === userId) {
+                    setAccountStatus(`Signed in as ${cloudUsername(cloudUser)} · Cloud save synced.`);
+                }
+            });
+
+            cloudSaveQueue = operation.catch(error => {
+                console.error('Cloud save failed:', error);
+                setAccountStatus('Cloud sync failed. Your progress is still saved on this device.');
+                showToast('Cloud sync failed. Your local progress is safe.');
+            });
+            return cloudSaveQueue;
+        }
+
+        function queueCloudSave() {
+            if (!cloudUser || !supabaseClient) return;
+            if (cloudSaveTimer !== null) clearTimeout(cloudSaveTimer);
+
+            const userId = cloudUser.id;
+            const snapshot = JSON.parse(JSON.stringify(saveData));
+            cloudSaveTimer = setTimeout(() => {
+                cloudSaveTimer = null;
+                enqueueCloudSave(userId, snapshot);
+            }, 700);
+        }
+
+        async function flushCloudSave() {
+            if (!cloudUser || !supabaseClient) return;
+            if (cloudSaveTimer !== null) {
+                clearTimeout(cloudSaveTimer);
+                cloudSaveTimer = null;
+                await enqueueCloudSave(cloudUser.id, JSON.parse(JSON.stringify(saveData)));
+            } else {
+                await cloudSaveQueue;
+            }
+        }
+
+        function cloudUsername(user) {
+            return user && user.user_metadata && user.user_metadata.username
+                ? user.user_metadata.username
+                : 'player';
+        }
+
+        function authEmailForUsername(username) {
+            return `${username.toLowerCase()}@accounts.flappylegends.invalid`;
+        }
+
+        function setAccountStatus(message) {
+            document.getElementById('account-status').textContent = message;
+        }
+
+        function updateAccountUI() {
+            const isConfigured = Boolean(supabaseClient);
+            const isSignedIn = Boolean(cloudUser);
+            document.getElementById('account-config-help').classList.toggle('hidden', isConfigured);
+            document.getElementById('account-auth-controls').classList.toggle('hidden', !isConfigured || isSignedIn);
+            document.getElementById('btn-account-sign-out').classList.toggle('hidden', !isSignedIn);
+            document.getElementById('account-button-label').textContent = isSignedIn
+                ? `Cloud Save: ${cloudUsername(cloudUser)}`
+                : 'Optional Cloud Save / Account';
+
+            if (!isConfigured) {
+                setAccountStatus('Cloud saving is not configured yet. Guest progress stays on this device.');
+            } else if (!isSignedIn) {
+                setAccountStatus('Log in or create an optional account to sync your progress.');
+            } else {
+                setAccountStatus(`Signed in as ${cloudUsername(cloudUser)} · syncing progress.`);
+            }
+        }
+
+        async function activateCloudAccount(user, initialSave) {
+            if (cloudSaveTimer !== null) {
+                clearTimeout(cloudSaveTimer);
+                cloudSaveTimer = null;
+            }
+
+            cloudUser = user;
+            activeSaveStorageKey = `${STORAGE_KEY}_user_${user.id}`;
+            loadSaveData();
+            updateAccountUI();
+            setAccountStatus(`Signed in as ${cloudUsername(user)} · loading cloud progress...`);
+
+            if (initialSave) {
+                saveData = { ...DEFAULT_SAVE_DATA, ...initialSave };
+                writeLocalSaveData();
+                const { error } = await supabaseClient
+                    .from('player_saves')
+                    .upsert({ user_id: user.id, save_data: saveData }, { onConflict: 'user_id' });
+                if (error) throw error;
+            } else {
+                const { data, error } = await supabaseClient
+                    .from('player_saves')
+                    .select('save_data')
+                    .eq('user_id', user.id)
+                    .maybeSingle();
+                if (error) throw error;
+
+                if (data) {
+                    if (!data.save_data || typeof data.save_data !== 'object' || Array.isArray(data.save_data)) {
+                        throw new Error('The cloud save has an invalid format.');
+                    }
+                    saveData = { ...DEFAULT_SAVE_DATA, ...data.save_data };
+                    writeLocalSaveData();
+                } else {
+                    const { error: saveError } = await supabaseClient
+                        .from('player_saves')
+                        .upsert({ user_id: user.id, save_data: saveData }, { onConflict: 'user_id' });
+                    if (saveError) throw saveError;
+                }
+            }
+
+            updateAccountUI();
+            updateStartScreenUI();
+        }
+
+        async function initializeCloudAccounts() {
+            const config = window.FLAPPY_LEGENDS_SUPABASE || {};
+            if (!config.url || !config.anonKey || !window.supabase || !window.supabase.createClient) {
+                cloudAccountReady = true;
+                updateAccountUI();
+                return;
+            }
+
+            const playButton = document.getElementById('btn-play');
+            playButton.disabled = true;
+            try {
+                supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+                updateAccountUI();
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (data.session && data.session.user) {
+                    await activateCloudAccount(data.session.user);
+                }
+            } catch (error) {
+                console.error('Could not initialize cloud accounts:', error);
+                setAccountStatus('Could not connect to cloud saves. Guest progress is still available on this device.');
+            } finally {
+                cloudAccountReady = true;
+                playButton.disabled = false;
+            }
+        }
+
+        function accountCredentials() {
+            const username = document.getElementById('account-username').value.trim().toLowerCase();
+            const password = document.getElementById('account-password').value;
+            if (!document.getElementById('account-cloud-consent').checked) {
+                showToast('Please confirm the cloud-save notice to continue.');
+                return null;
+            }
+            if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+                showToast('Use 3–20 letters, numbers, or underscores for your username.');
+                return null;
+            }
+            if (password.length < 10) {
+                showToast('Use a password or passphrase with at least 10 characters.');
+                return null;
+            }
+            return { username, password };
+        }
+
+        async function signInToCloudAccount() {
+            const credentials = accountCredentials();
+            if (!credentials || !supabaseClient) return;
+            setAccountStatus('Logging in...');
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email: authEmailForUsername(credentials.username),
+                password: credentials.password
+            });
+            if (error) {
+                setAccountStatus('Login failed. Check your username and password, then try again.');
+                console.error('Cloud account login failed:', error);
+                return;
+            }
+            try {
+                await activateCloudAccount(data.user);
+                showToast(`Welcome back, ${cloudUsername(data.user)}!`);
+            } catch (syncError) {
+                console.error('Could not load cloud progress:', syncError);
+                setAccountStatus('Logged in, but cloud progress could not be loaded. Local progress was kept.');
+                showToast('Could not load cloud progress. Please try again later.');
+            }
+        }
+
+        async function createCloudAccount() {
+            const credentials = accountCredentials();
+            if (!credentials || !supabaseClient) return;
+            const guestSave = JSON.parse(JSON.stringify(saveData));
+            setAccountStatus('Creating account...');
+            const { data, error } = await supabaseClient.auth.signUp({
+                email: authEmailForUsername(credentials.username),
+                password: credentials.password,
+                options: { data: { username: credentials.username } }
+            });
+            if (error) {
+                setAccountStatus('Could not create that account. The username may already be taken.');
+                console.error('Cloud account creation failed:', error);
+                return;
+            }
+            if (!data.session || !data.user) {
+                setAccountStatus('Account created, but this username-only setup needs email confirmation turned off in Supabase before login.');
+                return;
+            }
+            try {
+                await activateCloudAccount(data.user, guestSave);
+                showToast('Account created. Your current progress is now syncing.');
+            } catch (syncError) {
+                console.error('Could not save initial cloud progress:', syncError);
+                setAccountStatus('Account created, but progress could not be uploaded. Your guest save is still on this device.');
+                showToast('Account created, but cloud sync failed.');
+            }
+        }
+
+        async function signOutOfCloudAccount() {
+            if (!supabaseClient || !cloudUser) return;
+            setAccountStatus('Saving progress and logging out...');
+            await flushCloudSave();
+            const { error } = await supabaseClient.auth.signOut();
+            if (error) {
+                console.error('Could not log out of cloud account:', error);
+                setAccountStatus('Could not log out. Please try again.');
+                return;
+            }
+            cloudUser = null;
+            activeSaveStorageKey = STORAGE_KEY;
+            loadSaveData();
+            updateAccountUI();
+            updateStartScreenUI();
+            showToast('Logged out. Guest progress on this device is restored.');
+        }
+
+        async function runAccountAction(action) {
+            const buttons = [
+                document.getElementById('btn-account-sign-in'),
+                document.getElementById('btn-account-sign-up'),
+                document.getElementById('btn-account-sign-out')
+            ];
+            buttons.forEach(button => { button.disabled = true; });
+            try {
+                await action();
+            } catch (error) {
+                console.error('Cloud account action failed:', error);
+                setAccountStatus('Cloud account request failed. Your local progress is still available.');
+                showToast('Cloud account request failed. Please try again.');
+            } finally {
+                buttons.forEach(button => { button.disabled = false; });
             }
         }
 
@@ -1561,6 +1897,7 @@
         // 6. GAMEPLAY LOGIC (Start, Flap, Hit, Level Up, Game Over)
         // ============================================================================
         function startGame() {
+            if (!cloudAccountReady) return;
             sound.init();
             const char = getSelectedCharacter();
 
@@ -2874,6 +3211,30 @@
             showToast(nextMuted ? 'Sound Muted' : 'Sound On');
         });
 
+        document.getElementById('btn-open-account').addEventListener('click', () => {
+            if (gameState === STATE.PLAYING) {
+                togglePause();
+            }
+            updateAccountUI();
+            document.getElementById('modal-account').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-account').addEventListener('click', () => {
+            document.getElementById('modal-account').classList.add('hidden');
+        });
+        document.getElementById('btn-account-sign-in').addEventListener('click', () => {
+            runAccountAction(signInToCloudAccount);
+        });
+        document.getElementById('account-auth-controls').addEventListener('submit', event => {
+            event.preventDefault();
+            runAccountAction(signInToCloudAccount);
+        });
+        document.getElementById('btn-account-sign-up').addEventListener('click', () => {
+            runAccountAction(createCloudAccount);
+        });
+        document.getElementById('btn-account-sign-out').addEventListener('click', () => {
+            runAccountAction(signOutOfCloudAccount);
+        });
+
         // Character Modal Open/Close
         function openCharModal() {
             if (gameState === STATE.PLAYING) {
@@ -2928,7 +3289,7 @@
         // ============================================================================
         // 10. INITIALIZATION ON WINDOW LOAD
         // ============================================================================
-        window.onload = function () {
+        window.onload = async function () {
             loadSaveData();
             preloadGameAudio();
             preloadRosterAssets();
@@ -2937,6 +3298,7 @@
             if (!document.hidden && animationFrameId === null) {
                 animationFrameId = requestAnimationFrame(gameLoop);
             }
+            await initializeCloudAccounts();
         };
     </script>
 </body>
