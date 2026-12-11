@@ -343,7 +343,7 @@
                 </div>
             </div>
 
-            <button id="btn-kunu-skill" type="button" class="hidden pointer-events-auto absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-emerald-400 to-lime-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xl" aria-label="Use Kunu's fart boost">
+            <button id="btn-kunu-skill" type="button" class="hidden pointer-events-auto absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-emerald-400 to-lime-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xl" aria-label="Use Fart Boost skill">
                 <i class="fa-solid fa-wind mr-1"></i>
                 <span id="kunu-skill-label">FART BOOST</span>
                 <span id="kunu-skill-charge-count" class="ml-1 rounded-full bg-slate-950/20 px-1.5 py-0.5 text-xs">x0</span>
@@ -573,8 +573,8 @@
                     <section id="kunu-skill-shop" class="mb-3 rounded-2xl border border-emerald-400/30 bg-slate-900/80 p-3.5">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <h3 class="font-arcade text-base font-bold text-emerald-200">Kunu Fart Boost</h3>
-                                <p id="kunu-skill-shop-description" class="mt-1 text-[11px] text-slate-300">Unlock Kunu to buy boost charges. Each charge gives 15 seconds of high speed and invincibility.</p>
+                                <h3 class="font-arcade text-base font-bold text-emerald-200">Fart Boost Skill</h3>
+                                <p id="kunu-skill-shop-description" class="mt-1 text-[11px] text-slate-300">Buy boost charges for any character. Each charge gives 15 seconds of high speed and invincibility.</p>
                             </div>
                             <button id="btn-buy-kunu-charge" type="button" class="btn-arcade btn-primary shrink-0 px-3 py-2 text-xs">
                                 Buy · 20 Coins
@@ -1832,20 +1832,7 @@
             showToast(`${char.name} unlocked!`);
         }
 
-        function getKunuCharacter() {
-            return CHARACTERS.find(char => char.photo.toLowerCase().endsWith('/kunu.png')) || null;
-        }
-
-        function isKunuUnlocked() {
-            const kunu = getKunuCharacter();
-            return Boolean(kunu && isCharacterUnlocked(kunu));
-        }
-
         function buyKunuSkillCharge() {
-            if (!isKunuUnlocked()) {
-                showToast('Unlock Kunu for 11 coins first!');
-                return;
-            }
             if ((saveData.totalCoins || 0) < KUNU_SKILL_CHARGE_PRICE) {
                 showToast(`You need ${KUNU_SKILL_CHARGE_PRICE} coins to buy a Fart Boost charge.`);
                 return;
@@ -2173,7 +2160,7 @@
         function updateKunuSkillButton() {
             const charges = saveData.kunuSkillCharges || 0;
             const active = fartBoostTimer > 0;
-            const visible = gameState === STATE.PLAYING && (active || charges > 0 || isKunuUnlocked());
+            const visible = gameState === STATE.PLAYING;
             btnKunuSkill.classList.toggle('hidden', !visible);
             if (!visible) return;
 
@@ -3305,19 +3292,14 @@
         }
 
         function renderKunuSkillShop() {
-            const unlocked = isKunuUnlocked();
             const charges = saveData.kunuSkillCharges || 0;
             const buyBtn = document.getElementById('btn-buy-kunu-charge');
             const desc = document.getElementById('kunu-skill-shop-description');
             const balance = document.getElementById('kunu-skill-shop-balance');
 
-            desc.textContent = unlocked
-                ? 'Trigger Fart Boost during flight for fart sound, 15s high speed, and invincibility for any selected character.'
-                : 'Unlock Kunu for 11 coins to buy boost charges. Each charge gives 15 seconds of high speed and invincibility.';
-            buyBtn.innerHTML = unlocked
-                ? `<i class="fa-solid fa-coins mr-1"></i> Buy · ${KUNU_SKILL_CHARGE_PRICE} Coins`
-                : 'Unlock Kunu (11 Coins)';
-            buyBtn.classList.toggle('opacity-70', !unlocked);
+            desc.textContent = 'Buy boost charges for any character. Each charge plays a fart sound with 15 seconds of high speed and invincibility.';
+            buyBtn.innerHTML = `<i class="fa-solid fa-coins mr-1"></i> Buy · ${KUNU_SKILL_CHARGE_PRICE} Coins`;
+            buyBtn.classList.remove('opacity-70');
             balance.textContent = `Coins: ${saveData.totalCoins || 0} · Charges owned: ${charges}`;
         }
 
