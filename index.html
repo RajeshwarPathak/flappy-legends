@@ -301,6 +301,10 @@
                 </span>
             </div>
             <div class="flex items-center gap-2">
+                <button id="btn-open-ranking-top" class="btn-arcade btn-glass px-2.5 py-1.5 text-xs sm:text-sm flex items-center gap-1.5" title="Global Ranking">
+                    <i class="fa-solid fa-trophy text-amber-300"></i>
+                    <span class="hidden sm:inline">Ranking</span>
+                </button>
                 <button id="btn-open-chars-top" class="btn-arcade btn-glass px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5" title="Characters">
                     <i class="fa-solid fa-users text-sky-400"></i>
                     <span class="hidden sm:inline">Characters</span>
@@ -446,6 +450,9 @@
                     <button id="btn-open-gear-shop" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-gear text-emerald-300"></i> Gear & Skill Shop
                     </button>
+                    <button id="btn-open-ranking" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trophy text-amber-300"></i> Global Ranking
+                    </button>
                     <button id="btn-open-account" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-cloud-arrow-up text-sky-300"></i>
                         <span id="account-button-label">Optional Cloud Save / Account</span>
@@ -534,6 +541,9 @@
                         </button>
                         <button id="btn-go-chars" class="btn-arcade btn-secondary py-2.5 text-base w-full flex items-center justify-center gap-2">
                             <i class="fa-solid fa-users"></i> Characters
+                        </button>
+                        <button id="btn-go-ranking" class="btn-arcade btn-glass py-2.5 text-base w-full flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-300"></i> Global Ranking
                         </button>
                         <button id="btn-menu-gameover" class="btn-arcade btn-glass py-2.5 text-base w-full flex items-center justify-center gap-2">
                             <i class="fa-solid fa-house"></i> Main Menu
@@ -644,6 +654,31 @@
                     </div>
                     <button id="btn-account-sign-out" type="button" class="hidden btn-arcade btn-glass mt-3 w-full py-2.5 text-sm">Log Out</button>
                 </section>
+            </div>
+
+            <!-- GLOBAL RANKING MODAL -->
+            <div id="modal-leaderboard" class="hidden absolute inset-0 z-40 flex flex-col bg-slate-950/95 backdrop-blur-md p-4">
+                <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                    <div>
+                        <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
+                            <i class="fa-solid fa-trophy text-amber-400"></i> Global Ranking
+                        </h2>
+                        <p class="text-[11px] text-slate-400">Top 25 ChirandBird Flyers Worldwide</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-refresh-leaderboard" type="button" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-sm" title="Refresh Ranking" aria-label="Refresh global ranking">
+                            <i class="fa-solid fa-rotate-right text-sky-300"></i>
+                        </button>
+                        <button id="btn-close-leaderboard" type="button" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base" aria-label="Close global ranking">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="leaderboard-my-rank" class="mt-3 rounded-xl border border-amber-400/25 bg-slate-900/80 px-3 py-2.5 text-xs text-slate-200 flex items-center justify-between gap-2">
+                    <span id="leaderboard-my-rank-text">Loading global ranking...</span>
+                    <button id="btn-leaderboard-sign-in" type="button" class="hidden btn-arcade btn-secondary shrink-0 px-2.5 py-1 text-[11px]">Sign In</button>
+                </div>
+                <div id="leaderboard-list" class="mt-3 min-h-0 flex-1 overflow-y-auto custom-scroll space-y-2 pr-1"></div>
             </div>
         </div>
     </div>
@@ -1893,6 +1928,8 @@
         const screenPause = document.getElementById('screen-pause');
         const screenGameOver = document.getElementById('screen-gameover');
         const modalChars = document.getElementById('modal-chars');
+        const modalLeaderboard = document.getElementById('modal-leaderboard');
+        const modalAccount = document.getElementById('modal-account');
         const btnKunuSkill = document.getElementById('btn-kunu-skill');
         const kunuSkillLabel = document.getElementById('kunu-skill-label');
         const kunuSkillChargeCount = document.getElementById('kunu-skill-charge-count');
@@ -3523,7 +3560,7 @@
                 if (gameState === STATE.PLAYING) {
                     e.preventDefault();
                     flap();
-                } else if (gameState === STATE.START && modalChars.classList.contains('hidden')) {
+                } else if (gameState === STATE.START && modalChars.classList.contains('hidden') && modalLeaderboard.classList.contains('hidden') && modalAccount.classList.contains('hidden')) {
                     e.preventDefault();
                     startGame();
                 }
@@ -3598,6 +3635,136 @@
             runAccountAction(signOutOfCloudAccount);
         });
 
+        async function loadGlobalLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            const rankTextEl = document.getElementById('leaderboard-my-rank-text');
+            const signInBtn = document.getElementById('btn-leaderboard-sign-in');
+
+            signInBtn.classList.toggle('hidden', Boolean(cloudUser));
+            if (!supabaseClient) {
+                rankTextEl.textContent = 'Global ranking is unavailable (cloud save not configured).';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            rankTextEl.textContent = cloudUser ? 'Syncing & loading ranking...' : 'Loading global ranking...';
+            listEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">Loading top flyers...</div>';
+
+            try {
+                if (cloudUser) {
+                    await flushCloudSave();
+                }
+
+                const { data: topRows, error } = await supabaseClient
+                    .from('global_leaderboard')
+                    .select('user_id, username, best_score, highest_level')
+                    .gt('best_score', 0)
+                    .order('best_score', { ascending: false })
+                    .order('highest_level', { ascending: false })
+                    .order('updated_at', { ascending: true })
+                    .limit(25);
+                if (error) throw error;
+
+                listEl.innerHTML = '';
+                if (!topRows || topRows.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'py-8 text-center text-xs text-slate-400';
+                    empty.textContent = 'No scores posted yet. Sign in and set the first record!';
+                    listEl.appendChild(empty);
+                } else {
+                    topRows.forEach((row, index) => {
+                        const rank = index + 1;
+                        const isMe = Boolean(cloudUser && row.user_id === cloudUser.id);
+                        const card = document.createElement('div');
+                        card.className = `flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 ${
+                            isMe
+                                ? 'border-amber-400/70 bg-amber-500/15'
+                                : 'border-white/10 bg-slate-900/75'
+                        }`;
+
+                        const left = document.createElement('div');
+                        left.className = 'flex items-center gap-2.5 min-w-0';
+
+                        const badge = document.createElement('span');
+                        badge.className = `font-arcade w-8 text-center text-sm font-bold shrink-0 ${
+                            rank === 1 ? 'text-amber-300' : rank === 2 ? 'text-slate-200' : rank === 3 ? 'text-orange-300' : 'text-slate-400'
+                        }`;
+                        badge.textContent = `#${rank}`;
+
+                        const info = document.createElement('div');
+                        info.className = 'min-w-0';
+
+                        const nameEl = document.createElement('div');
+                        nameEl.className = `truncate text-sm font-semibold ${isMe ? 'text-amber-200' : 'text-white'}`;
+                        nameEl.textContent = isMe ? `${row.username} (You)` : row.username;
+
+                        const lvlEl = document.createElement('div');
+                        lvlEl.className = 'text-[10px] text-slate-400';
+                        lvlEl.textContent = `Max Level ${row.highest_level}`;
+
+                        info.appendChild(nameEl);
+                        info.appendChild(lvlEl);
+                        left.appendChild(badge);
+                        left.appendChild(info);
+
+                        const scoreEl = document.createElement('div');
+                        scoreEl.className = 'font-arcade text-lg font-bold text-amber-300 shrink-0';
+                        scoreEl.textContent = String(row.best_score);
+
+                        card.appendChild(left);
+                        card.appendChild(scoreEl);
+                        listEl.appendChild(card);
+                    });
+                }
+
+                if (!cloudUser) {
+                    rankTextEl.textContent = 'Guest mode · Sign in to post your score to the Global Ranking.';
+                    return;
+                }
+
+                const topIndex = (topRows || []).findIndex(row => row.user_id === cloudUser.id);
+                if (topIndex !== -1) {
+                    const me = topRows[topIndex];
+                    rankTextEl.textContent = `Your Global Rank: #${topIndex + 1} · Best Score: ${me.best_score} · Max Level: ${me.highest_level}`;
+                    return;
+                }
+
+                const { data: myRow, error: myErr } = await supabaseClient
+                    .from('global_leaderboard')
+                    .select('best_score, highest_level')
+                    .eq('user_id', cloudUser.id)
+                    .maybeSingle();
+                if (myErr) throw myErr;
+
+                if (!myRow || myRow.best_score <= 0) {
+                    rankTextEl.textContent = `Signed in as ${cloudUsername(cloudUser)} · Score 1+ in a run to enter the Global Ranking!`;
+                    return;
+                }
+
+                const myScore = Math.max(0, Math.floor(Number(myRow.best_score) || 0));
+                const myLevel = Math.max(0, Math.floor(Number(myRow.highest_level) || 0));
+                const { count: aheadCount, error: countErr } = await supabaseClient
+                    .from('global_leaderboard')
+                    .select('user_id', { count: 'exact', head: true })
+                    .or(`best_score.gt.${myScore},and(best_score.eq.${myScore},highest_level.gt.${myLevel})`);
+                if (countErr) throw countErr;
+
+                rankTextEl.textContent = `Your Global Rank: #${(aheadCount || 0) + 1} · Best Score: ${myScore} · Max Level: ${myLevel}`;
+            } catch (err) {
+                console.error('Could not load global ranking:', err);
+                rankTextEl.textContent = 'Could not load global ranking right now.';
+                listEl.innerHTML = '<div class="py-8 text-center text-xs text-rose-300">Unable to reach leaderboard. Try refreshing.</div>';
+            }
+        }
+
+        function openLeaderboardModal() {
+            if (gameState === STATE.PLAYING) {
+                togglePause();
+            }
+            modalLeaderboard.classList.remove('hidden');
+            loadGlobalLeaderboard();
+        }
+
         // Character Modal Open/Close
         function openCharModal() {
             if (gameState === STATE.PLAYING) {
@@ -3624,6 +3791,18 @@
         btnKunuSkill.addEventListener('click', (e) => {
             e.stopPropagation();
             activateKunuSkill();
+        });
+        document.getElementById('btn-open-ranking-top').addEventListener('click', openLeaderboardModal);
+        document.getElementById('btn-open-ranking').addEventListener('click', openLeaderboardModal);
+        document.getElementById('btn-go-ranking').addEventListener('click', openLeaderboardModal);
+        document.getElementById('btn-refresh-leaderboard').addEventListener('click', loadGlobalLeaderboard);
+        document.getElementById('btn-close-leaderboard').addEventListener('click', () => {
+            modalLeaderboard.classList.add('hidden');
+        });
+        document.getElementById('btn-leaderboard-sign-in').addEventListener('click', () => {
+            modalLeaderboard.classList.add('hidden');
+            updateAccountUI();
+            modalAccount.classList.remove('hidden');
         });
         document.getElementById('btn-open-chars-top').addEventListener('click', openCharModal);
         document.getElementById('btn-go-chars').addEventListener('click', openCharModal);
