@@ -343,7 +343,7 @@
                 </div>
             </div>
 
-            <button id="btn-kunu-skill" type="button" class="hidden pointer-events-auto absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-emerald-400 to-lime-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xl" aria-label="Use Fart Boost skill">
+            <button id="btn-kunu-skill" type="button" class="hidden pointer-events-auto absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-emerald-400 to-lime-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xl" title="Tap bar, press any key, or right-click to activate" aria-label="Use Fart Boost skill">
                 <i class="fa-solid fa-wind mr-1"></i>
                 <span id="kunu-skill-label">FART BOOST</span>
                 <span id="kunu-skill-charge-count" class="ml-1 rounded-full bg-slate-950/20 px-1.5 py-0.5 text-xs">x0</span>
@@ -3297,7 +3297,7 @@
             const desc = document.getElementById('kunu-skill-shop-description');
             const balance = document.getElementById('kunu-skill-shop-balance');
 
-            desc.textContent = 'Buy boost charges for any character. Each charge plays a fart sound with 15 seconds of high speed and invincibility.';
+            desc.textContent = 'Buy boost charges for any character. Tap the FART BOOST bar, press any key, or right-click during flight for fart sound, 15s high speed, and invincibility.';
             buyBtn.innerHTML = `<i class="fa-solid fa-coins mr-1"></i> Buy · ${KUNU_SKILL_CHARGE_PRICE} Coins`;
             buyBtn.classList.remove('opacity-70');
             balance.textContent = `Coins: ${saveData.totalCoins || 0} · Charges owned: ${charges}`;
@@ -3420,13 +3420,32 @@
             }
         }
 
-        // Touch & Mouse on Canvas
+        function isGameplaySkillKey(e) {
+            if (!e || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return false;
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return false;
+            const code = e.code || '';
+            if (code === 'Space' || code === 'ArrowUp' || code === 'KeyP' || code === 'Escape' || code === 'Tab') return false;
+            if (code === 'ControlLeft' || code === 'ControlRight' || code === 'AltLeft' || code === 'AltRight' || code === 'MetaLeft' || code === 'MetaRight') return false;
+            if (/^F\d{1,2}$/.test(code)) return false;
+            return true;
+        }
+
+        // Touch & Mouse on Canvas (left click flaps; other mouse buttons activate Fart Boost)
         canvas.addEventListener('touchstart', handlePrimaryInput, { passive: false });
         canvas.addEventListener('mousedown', (e) => {
-            if (e.button === 0) handlePrimaryInput(e);
+            if (e.button === 0) {
+                handlePrimaryInput(e);
+            } else if (gameState === STATE.PLAYING) {
+                e.preventDefault();
+                activateKunuSkill();
+            }
+        });
+        canvas.addEventListener('contextmenu', (e) => {
+            if (gameState === STATE.PLAYING) e.preventDefault();
         });
 
-        // Keyboard controls (Space / ArrowUp to flap, P / Escape to pause)
+        // Keyboard controls (Space / ArrowUp to flap, P / Escape to pause, any other key for Fart Boost)
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space' || e.code === 'ArrowUp') {
                 if (gameState === STATE.PLAYING) {
@@ -3436,13 +3455,13 @@
                     e.preventDefault();
                     startGame();
                 }
-            } else if (e.code === 'KeyF' && gameState === STATE.PLAYING) {
-                e.preventDefault();
-                activateKunuSkill();
             } else if (e.code === 'KeyP' || e.code === 'Escape') {
                 if (gameState === STATE.PLAYING || gameState === STATE.PAUSED) {
                     togglePause();
                 }
+            } else if (gameState === STATE.PLAYING && isGameplaySkillKey(e)) {
+                e.preventDefault();
+                activateKunuSkill();
             }
         });
 
@@ -3524,7 +3543,11 @@
             });
         });
         document.getElementById('btn-buy-kunu-charge').addEventListener('click', buyKunuSkillCharge);
-        btnKunuSkill.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+        btnKunuSkill.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            activateKunuSkill();
+        }, { passive: false });
         btnKunuSkill.addEventListener('mousedown', (e) => e.stopPropagation());
         btnKunuSkill.addEventListener('click', (e) => {
             e.stopPropagation();
