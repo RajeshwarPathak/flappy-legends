@@ -615,7 +615,9 @@
             animeAhh: 'sounds/anime-ahh.mp3',
             robloxOof: 'sounds/roblox-oof.mp3',
             coinShield: 'sounds/minecraft-xp-sound.mp3',
-            gameOver: 'sounds/gta-v-wasted.mp3'
+            gameOver: 'sounds/gta-v-wasted.mp3',
+            modiMusic: 'sounds/modi-pehla-nasha.mp3',
+            modiLoss: 'sounds/lavden-bhojyam.mp3'
         };
         const DAMAGE_SOUND_OPTIONS = [
             { id: 'fahh', name: 'Fahhh', audioId: 'fahh', price: 0 },
@@ -778,20 +780,34 @@
         const loadedHitAudio = new Map();  // charId -> { audio, ready }
         const loadedLastAudio = new Map(); // charId -> { audio, ready }
 
+        function loadGameAudio(id) {
+            const existing = loadedGameAudio.get(id);
+            if (existing) return existing;
+
+            const src = GAME_AUDIO_FILES[id];
+            if (!src) return null;
+
+            const audio = new Audio();
+            const record = { audio, ready: false };
+            audio.addEventListener('canplaythrough', () => {
+                record.ready = true;
+            }, { once: true });
+            audio.addEventListener('error', () => {
+                record.ready = false;
+                console.warn(`Could not load sound effect: ${src}`);
+            }, { once: true });
+            audio.preload = 'auto';
+            audio.loop = id === 'modiMusic';
+            audio.src = src;
+            loadedGameAudio.set(id, record);
+            return record;
+        }
+
         function preloadGameAudio() {
-            Object.entries(GAME_AUDIO_FILES).forEach(([id, src]) => {
-                const audio = new Audio();
-                const record = { audio, ready: false };
-                audio.addEventListener('canplaythrough', () => {
-                    record.ready = true;
-                }, { once: true });
-                audio.addEventListener('error', () => {
-                    record.ready = false;
-                    console.warn(`Could not load sound effect: ${src}`);
-                }, { once: true });
-                audio.preload = 'auto';
-                audio.src = src;
-                loadedGameAudio.set(id, record);
+            Object.keys(GAME_AUDIO_FILES).forEach(id => {
+                if (id !== 'modiMusic' && id !== 'modiLoss') {
+                    loadGameAudio(id);
+                }
             });
         }
 
@@ -882,6 +898,10 @@
             });
         }
 
+        function isModiCharacter(character) {
+            return Boolean(character && character.photo && character.photo.toLowerCase().endsWith('/modi.png'));
+        }
+
         // ============================================================================
         // 2. AUDIO ENGINE (External Audio File + Web Audio API Synth Fallback)
         // ============================================================================
@@ -889,6 +909,7 @@
             constructor() {
                 this.ctx = null;
                 this.muted = false;
+                this.loopingAudioId = null;
             }
 
             init() {
@@ -905,12 +926,17 @@
 
             setMuted(muteState) {
                 this.muted = muteState;
+                if (muteState) {
+                    this.pauseLoopingGameAudio();
+                } else if (gameState === STATE.PLAYING) {
+                    this.resumeLoopingGameAudio();
+                }
             }
 
-            playGameAudio(id, volume = 0.85) {
+            playGameAudio(id, volume = 0.85, allowLoading = false) {
                 if (this.muted) return false;
-                const record = loadedGameAudio.get(id);
-                if (!record || !record.ready) return false;
+                const record = loadedGameAudio.get(id) || (allowLoading ? loadGameAudio(id) : null);
+                if (!record || (!record.ready && !allowLoading)) return false;
 
                 try {
                     record.audio.currentTime = 0;
@@ -923,6 +949,44 @@
                     console.warn(`Could not play sound effect "${id}":`, error);
                     return false;
                 }
+            }
+
+            startLoopingGameAudio(id, volume = 0.3) {
+                this.stopLoopingGameAudio();
+                const record = loadGameAudio(id);
+                if (!record) return false;
+
+                this.loopingAudioId = id;
+                record.audio.loop = true;
+                record.audio.volume = volume;
+                record.audio.currentTime = 0;
+                this.resumeLoopingGameAudio();
+                return true;
+            }
+
+            pauseLoopingGameAudio() {
+                if (!this.loopingAudioId) return;
+                const record = loadedGameAudio.get(this.loopingAudioId);
+                if (record) record.audio.pause();
+            }
+
+            resumeLoopingGameAudio() {
+                if (this.muted || !this.loopingAudioId) return;
+                const record = loadedGameAudio.get(this.loopingAudioId);
+                if (!record) return;
+                record.audio.play().catch(error => {
+                    console.warn(`Could not play background music "${this.loopingAudioId}":`, error);
+                });
+            }
+
+            stopLoopingGameAudio() {
+                if (!this.loopingAudioId) return;
+                const record = loadedGameAudio.get(this.loopingAudioId);
+                if (record) {
+                    record.audio.pause();
+                    record.audio.currentTime = 0;
+                }
+                this.loopingAudioId = null;
             }
 
             /**
@@ -1198,9 +1262,11 @@
              * custom audio file or a dramatic synthesized melody.
              */
             playLastSound(character) {
+                this.stopLoopingGameAudio();
                 if (this.muted) return;
                 this.init();
 
+                if (isModiCharacter(character) && this.playGameAudio('modiLoss', 0.9, true)) return;
                 if (this.playGameAudio('gameOver', 0.9)) return;
 
                 if (character) {
@@ -1926,6 +1992,11 @@
             pipeSpawnTimer = 0.6; // First pipe spawns shortly after start
 
             gameState = STATE.PLAYING;
+            if (isModiCharacter(char)) {
+                sound.startLoopingGameAudio('modiMusic');
+            } else {
+                sound.stopLoopingGameAudio();
+            }
             screenStart.classList.add('hidden');
             screenPause.classList.add('hidden');
             screenGameOver.classList.add('hidden');
@@ -2142,6 +2213,7 @@
 
         function triggerGameOver() {
             gameState = STATE.GAMEOVER;
+            sound.stopLoopingGameAudio();
             if (score > saveData.bestScore) {
                 saveData.bestScore = score;
             }
@@ -2179,10 +2251,12 @@
         function togglePause() {
             if (gameState === STATE.PLAYING) {
                 gameState = STATE.PAUSED;
+                sound.pauseLoopingGameAudio();
                 screenPause.classList.remove('hidden');
                 document.getElementById('icon-pause').className = 'fa-solid fa-play';
             } else if (gameState === STATE.PAUSED) {
                 gameState = STATE.PLAYING;
+                sound.resumeLoopingGameAudio();
                 screenPause.classList.add('hidden');
                 document.getElementById('icon-pause').className = 'fa-solid fa-pause';
                 lastFrameTime = performance.now();
@@ -3190,6 +3264,7 @@
         });
         function returnToMainMenu() {
             gameState = STATE.START;
+            sound.stopLoopingGameAudio();
             document.getElementById('icon-pause').className = 'fa-solid fa-pause';
             screenPause.classList.add('hidden');
             screenGameOver.classList.add('hidden');
