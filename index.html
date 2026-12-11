@@ -343,6 +343,12 @@
                 </div>
             </div>
 
+            <button id="btn-kunu-skill" type="button" class="hidden pointer-events-auto absolute bottom-12 left-1/2 z-20 -translate-x-1/2 rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-emerald-400 to-lime-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-xl" aria-label="Use Kunu's fart boost">
+                <i class="fa-solid fa-wind mr-1"></i>
+                <span id="kunu-skill-label">FART BOOST</span>
+                <span id="kunu-skill-charge-count" class="ml-1 rounded-full bg-slate-950/20 px-1.5 py-0.5 text-xs">x0</span>
+            </button>
+
             <!-- Level Up Banner -->
             <div id="level-up-banner" class="pointer-events-none absolute inset-x-0 top-1/4 flex flex-col items-center justify-center z-20 opacity-0 transition-opacity duration-300">
                 <div class="bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-slate-950 font-arcade text-2xl sm:text-3xl font-bold px-6 py-2 rounded-2xl shadow-2xl border-2 border-white transform scale-105">
@@ -418,6 +424,9 @@
                     </button>
                     <button id="btn-chars" class="btn-arcade btn-secondary py-3 text-base w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-users"></i> Select Character
+                    </button>
+                    <button id="btn-open-gear-shop" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-gear text-emerald-300"></i> Gear & Skill Shop
                     </button>
                     <button id="btn-open-account" class="btn-arcade btn-glass py-2.5 text-sm w-full flex items-center justify-center gap-2">
                         <i class="fa-solid fa-cloud-arrow-up text-sky-300"></i>
@@ -523,7 +532,7 @@
                         <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
                             <i class="fa-solid fa-dove text-amber-400"></i> Choose Your Flyer
                         </h2>
-                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Ritu costs 10 coins · Mystery Box prizes include Abhi and sounds!</p>
+                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Kunu costs 11 coins · Ritu costs 10 coins · Unlock Abhi in the Mystery Box.</p>
                     </div>
                     <button id="btn-close-chars" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base">
                         <i class="fa-solid fa-xmark"></i>
@@ -560,6 +569,18 @@
                             <span id="damage-sound-balance" class="text-[10px] text-slate-400"></span>
                         </div>
                         <div id="damage-sound-shop" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </section>
+                    <section id="kunu-skill-shop" class="mb-3 rounded-2xl border border-emerald-400/30 bg-slate-900/80 p-3.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-arcade text-base font-bold text-emerald-200">Kunu Fart Boost</h3>
+                                <p id="kunu-skill-shop-description" class="mt-1 text-[11px] text-slate-300">Unlock Kunu to buy boost charges. Each charge gives 15 seconds of high speed and invincibility.</p>
+                            </div>
+                            <button id="btn-buy-kunu-charge" type="button" class="btn-arcade btn-primary shrink-0 px-3 py-2 text-xs">
+                                Buy · 20 Coins
+                            </button>
+                        </div>
+                        <p id="kunu-skill-shop-balance" class="mt-2 text-right text-[10px] text-slate-400"></p>
                     </section>
                     <div id="grid-roster-chars" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <!-- Character cards injected dynamically from CHARACTER_ROSTER -->
@@ -617,7 +638,8 @@
             coinShield: 'sounds/minecraft-xp-sound.mp3',
             gameOver: 'sounds/gta-v-wasted.mp3',
             modiMusic: 'sounds/modi-pehla-nasha.mp3',
-            modiLoss: 'sounds/lavden-bhojyam.mp3'
+            modiLoss: 'sounds/lavden-bhojyam.mp3',
+            kunuFart: 'sounds/kunu-fart.mp3'
         };
         const DAMAGE_SOUND_OPTIONS = [
             { id: 'fahh', name: 'Fahhh', audioId: 'fahh', price: 0 },
@@ -659,7 +681,7 @@
          * - noPeek:      If true, hides photo, name, and sound preview until unlocked!
          */
         const CHARACTER_ROSTER = [
-            // --- FREE STARTER CHARACTER (Unlocked at Level 0) ---
+            // --- COIN-UNLOCK CHARACTER ---
             {
                 photo: 'images/kunu.png',
                 sound: 'sounds/kunu_flap.mp3',
@@ -667,7 +689,9 @@
                 lastSound: 'sounds/kunu_last.mp3',
                 lives: 3,
                 unlockLevel: 0,
-                tier: 'Free',
+                unlockMethod: 'coins',
+                unlockPrice: 11,
+                tier: 'Rare',
                 noPeek: false,
                 hitPopup: 'OOF!',
                 fallback: { color: '#38bdf8', accent: '#0284c7', eyeColor: '#0f172a', icon: 'fa-feather', synth: 'chirp', memeHit: 'oof' }
@@ -805,7 +829,7 @@
 
         function preloadGameAudio() {
             Object.keys(GAME_AUDIO_FILES).forEach(id => {
-                if (id !== 'modiMusic' && id !== 'modiLoss') {
+                if (id !== 'modiMusic' && id !== 'modiLoss' && id !== 'kunuFart') {
                     loadGameAudio(id);
                 }
             });
@@ -1409,18 +1433,26 @@
         // 3. STATE & STORAGE MANAGEMENT
         // ============================================================================
         const STORAGE_KEY = 'flappy_legends_roster_v2';
+        const SAVE_DATA_VERSION = 1;
+        const KUNU_SKILL_CHARGE_PRICE = 20;
+        const KUNU_SKILL_DURATION = 15;
+        const KUNU_SKILL_SPEED_MULTIPLIER = 1.5;
         const sound = new SoundEngine();
 
         const DEFAULT_SAVE_DATA = {
+            saveVersion: SAVE_DATA_VERSION,
             bestScore: 0,
             highestCompletedLevel: 0,
             totalCoins: 0,
+            kunuSkillCharges: 0,
             unlockedCharacterIds: [],
             ownedDamageSoundIds: ['fahh'],
             selectedDamageSoundId: 'fahh',
             mysteryBoxDate: '',
             mysteryBoxFreeSpinsUsed: 0,
-            selectedCharId: CHARACTERS[0]?.id || ''
+            selectedCharId: CHARACTERS.find(char => char.photo.toLowerCase().endsWith('/modi.png'))?.id
+                || CHARACTERS.find(char => char.unlockMethod === 'level' && char.unlockLevel === 0)?.id
+                || ''
         };
         let saveData = { ...DEFAULT_SAVE_DATA };
         let activeSaveStorageKey = STORAGE_KEY;
@@ -1430,6 +1462,26 @@
         let cloudSaveQueue = Promise.resolve();
         let cloudAccountReady = false;
 
+        function normalizeSaveData(data) {
+            const source = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+            const migrated = (Number(source.saveVersion) || 0) < SAVE_DATA_VERSION;
+            const normalized = { ...DEFAULT_SAVE_DATA, ...source, saveVersion: SAVE_DATA_VERSION };
+
+            if (migrated) {
+                const kunu = CHARACTERS.find(char => char.photo.toLowerCase().endsWith('/kunu.png'));
+                if (kunu) {
+                    if (!Array.isArray(normalized.unlockedCharacterIds)) {
+                        normalized.unlockedCharacterIds = [];
+                    }
+                    if (!normalized.unlockedCharacterIds.includes(kunu.id)) {
+                        normalized.unlockedCharacterIds.push(kunu.id);
+                    }
+                }
+            }
+
+            return { saveData: normalized, migrated };
+        }
+
         function loadSaveData() {
             saveData = { ...DEFAULT_SAVE_DATA };
             try {
@@ -1437,7 +1489,11 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                        saveData = { ...DEFAULT_SAVE_DATA, ...parsed };
+                        const normalized = normalizeSaveData(parsed);
+                        saveData = normalized.saveData;
+                        if (normalized.migrated) {
+                            writeLocalSaveData();
+                        }
                     }
                 }
             } catch (e) {
@@ -1547,7 +1603,7 @@
             setAccountStatus(`Signed in as ${cloudUsername(user)} · loading cloud progress...`);
 
             if (initialSave) {
-                saveData = { ...DEFAULT_SAVE_DATA, ...initialSave };
+                saveData = normalizeSaveData(initialSave).saveData;
                 writeLocalSaveData();
                 const { error } = await supabaseClient
                     .from('player_saves')
@@ -1565,8 +1621,15 @@
                     if (!data.save_data || typeof data.save_data !== 'object' || Array.isArray(data.save_data)) {
                         throw new Error('The cloud save has an invalid format.');
                     }
-                    saveData = { ...DEFAULT_SAVE_DATA, ...data.save_data };
+                    const normalized = normalizeSaveData(data.save_data);
+                    saveData = normalized.saveData;
                     writeLocalSaveData();
+                    if (normalized.migrated) {
+                        const { error: migrationError } = await supabaseClient
+                            .from('player_saves')
+                            .upsert({ user_id: user.id, save_data: saveData }, { onConflict: 'user_id' });
+                        if (migrationError) throw migrationError;
+                    }
                 } else {
                     const { error: saveError } = await supabaseClient
                         .from('player_saves')
@@ -1992,11 +2055,7 @@
             pipeSpawnTimer = 0.6; // First pipe spawns shortly after start
 
             gameState = STATE.PLAYING;
-            if (isModiCharacter(char)) {
-                sound.startLoopingGameAudio('modiMusic');
-            } else {
-                sound.stopLoopingGameAudio();
-            }
+            sound.startLoopingGameAudio('modiMusic');
             screenStart.classList.add('hidden');
             screenPause.classList.add('hidden');
             screenGameOver.classList.add('hidden');
