@@ -3,6 +3,7 @@
 **ChirandBird** is a free browser-based arcade flying game for desktop and mobile.
 
 Play live: https://rajeshwarpathak.github.io/flappy-legends/
+Android APK: https://rajeshwarpathak.github.io/flappy-legends/downloads/ChirandBird.apk
 
 ## Features
 - Multiple unlockable characters with custom flap, hit, and game-over sounds
