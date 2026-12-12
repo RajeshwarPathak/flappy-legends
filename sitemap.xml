@@ -11,4 +11,10 @@
       <image:title>ChirandBird - Free Online Arcade Flying Game</image:title>
     </image:image>
   </url>
+  <url>
+    <loc>https://rajeshwarpathak.github.io/flappy-legends/privacy-policy.html</loc>
+    <lastmod>2026-12-12</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
 </urlset>
