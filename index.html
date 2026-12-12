@@ -560,7 +560,7 @@
                         <h2 class="font-arcade text-xl sm:text-2xl text-white flex items-center gap-2">
                             <i class="fa-solid fa-dove text-amber-400"></i> Choose Your Flyer
                         </h2>
-                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Kunu costs 11 coins · Ritu costs 10 coins · Unlock Abhi in the Mystery Box.</p>
+                        <p id="char-unlock-summary" class="text-[11px] text-slate-400">Kunu costs 11 coins · Fouji costs 10 coins · Unlock Abhi in the Mystery Box.</p>
                     </div>
                     <button id="btn-close-chars" class="btn-arcade btn-glass w-9 h-9 flex items-center justify-center text-base">
                         <i class="fa-solid fa-xmark"></i>
@@ -766,10 +766,11 @@
 
             // --- LEGENDARY CHARACTER (Unlocks for 10 coins — NO PEEKING!) ---
             {
-                photo: 'images/ritu.png',
-                sound: 'sounds/ritu_flap.mp3',
-                hitSound: 'sounds/ritu_hit.mp3',
-                lastSound: 'sounds/ritu_last.mp3',
+                name: 'Fouji',
+                photo: 'images/fouji.png',
+                sound: 'sounds/fouji_flap.mp3',
+                hitSound: 'sounds/fouji_hit.mp3',
+                lastSound: 'sounds/fouji_last.mp3',
                 lives: 5,
                 unlockLevel: 0,
                 unlockMethod: 'coins',
@@ -3215,7 +3216,7 @@
         function getAvatarHTML(char, unlocked) {
             const imgRec = loadedImages.get(char.id);
 
-            // Secret "No Peeking" locked characters (Ritu & Abhi) hide their photo completely
+            // Secret "No Peeking" locked characters (Fouji & Abhi) hide their photo completely
             if (!unlocked && char.noPeek) {
                 return `<div class="w-full h-full flex flex-col items-center justify-center bg-slate-950 text-fuchsia-300">
                     <i class="fa-solid fa-user-secret text-2xl"></i>
@@ -3268,7 +3269,7 @@
             const selectedId = getSelectedCharacter().id;
             const unlockedCount = CHARACTERS.filter(isCharacterUnlocked).length;
             document.getElementById('char-unlock-summary').textContent =
-                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked · Kunu costs 11 coins · Ritu costs 10 coins · Find Abhi in the Mystery Box.`;
+                `${unlockedCount} of ${CHARACTERS.length} Flyers Unlocked · Kunu costs 11 coins · Fouji costs 10 coins · Find Abhi in the Mystery Box.`;
 
             renderMysteryBox();
             renderDamageSoundShop();
