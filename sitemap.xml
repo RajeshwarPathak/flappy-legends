@@ -3,12 +3,12 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://rajeshwarpathak.github.io/flappy-legends/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://rajeshwarpathak.github.io/flappy-legends/share-banner.png</image:loc>
-      <image:title>ChirandBird - Free Online Arcade Flying Game</image:title>
+      <image:title>ChirandBird — Free Arcade Flying Game</image:title>
     </image:image>
   </url>
   <url>
